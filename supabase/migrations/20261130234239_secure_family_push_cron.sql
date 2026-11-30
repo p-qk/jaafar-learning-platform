@@ -6,7 +6,7 @@ begin
   insert into public.push_events(student_id, kind, title, body, route, dedup_key)
   select s.student_id, 'session_reminder', 'جلسة دراسة قريبة',
     s.title || ' — بعد نحو 10 دقائق', '/schedule',
-    'reminder:' || s.id || ':' || local_day
+    'reminder:' || s.id || ':' || local_day || ':' || coalesce(change.new_start_time, s.start_time)
   from public.study_schedule s
   left join lateral (
     select c.new_start_time from public.schedule_changes c
