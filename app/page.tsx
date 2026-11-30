@@ -15,7 +15,7 @@ const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 const INTERNAL_DOMAIN = "jaafar-learning.local";
 const STORAGE_KEY = "jaafar-learning-session";
 
-type Profile = { id: string; login_id: string; full_name: string; role: "student" | "guardian" | "admin"; relationship: "self" | "brother" | "father" | "mother" | "sister"; linked_student_id: string | null };
+type Profile = { id: string; login_id: string; full_name: string; role: "student" | "guardian" | "admin"; relationship: "self" | "brother" | "father" | "mother" | "sister"; linked_student_id: string | null; is_active: boolean };
 type StoredSession = { accessToken: string; refreshToken: string; userId: string };
 type Subject = { id: string; name: string; color: string };
 type Chapter = { id: string; subject_id: string; title: string };
@@ -46,12 +46,13 @@ function formatDuration(seconds: number) {
 }
 
 async function loadProfile(accessToken: string, userId: string): Promise<Profile> {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/profiles?select=id,login_id,full_name,role,relationship,linked_student_id&id=eq.${encodeURIComponent(userId)}&limit=1`, {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/profiles?select=id,login_id,full_name,role,relationship,linked_student_id,is_active&id=eq.${encodeURIComponent(userId)}&limit=1`, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) throw new Error("PROFILE_REQUEST_FAILED");
   const rows = (await response.json()) as Profile[];
   if (!rows[0]) throw new Error("PROFILE_NOT_FOUND");
+  if (!rows[0].is_active) throw new Error("ACCOUNT_DISABLED");
   return rows[0];
 }
 
@@ -83,7 +84,7 @@ function LoginScreen({ onLogin }: { onLogin: (profile: Profile) => void }) {
       const nextProfile = await loadProfile(session.accessToken, session.userId);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
       onLogin(nextProfile);
-    } catch { setError("المعرّف أو رمز PIN غير صحيح. حاول مرة أخرى."); }
+    } catch (error) { setError(error instanceof Error && error.message === "ACCOUNT_DISABLED" ? "هذا الحساب معطّل. تواصل مع مدير المنصة." : "المعرّف أو رمز PIN غير صحيح. حاول مرة أخرى."); }
     finally { setLoading(false); }
   }
 
