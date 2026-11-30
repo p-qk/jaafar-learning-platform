@@ -13,12 +13,14 @@ import {
   Users,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { getStudentContext } from "../../lib/student-context";
 import styles from "./notes.module.css";
 
 type Profile = {
   id: string;
   full_name: string;
   role: "student" | "guardian" | "admin";
+  linked_student_id: string | null;
   relationship: string;
 };
 
@@ -33,6 +35,7 @@ type Note = {
 
 export default function NotesPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [studentId, setStudentId] = useState("");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [content, setContent] = useState("");
@@ -69,30 +72,20 @@ export default function NotesPage() {
       return;
     }
 
-    const [
-      { data: currentProfile },
-      { data: profilesData },
-      { data: notesData },
-    ] = await Promise.all([
-      supabase
-        .from("profiles")
-        .select("id, full_name, role, relationship")
-        .eq("id", user.id)
-        .single(),
-
-      supabase
-        .from("profiles")
-        .select("id, full_name, role, relationship")
-        .eq("is_active", true),
-
-      supabase
-        .from("notes")
-        .select("*")
-        .order("created_at", { ascending: false }),
+    const { data: currentProfile } = await supabase.from("profiles")
+      .select("id, full_name, role, relationship, linked_student_id").eq("id", user.id).single();
+    if (!currentProfile) { setLoading(false); return; }
+    let targetId: string;
+    try { targetId = (await getStudentContext(currentProfile)).studentId; }
+    catch (error) { window.alert(error instanceof Error ? error.message : "تعذر تحديد التلميذ."); setLoading(false); return; }
+    setStudentId(targetId);
+    const [{ data: profilesData }, { data: notesData }] = await Promise.all([
+      supabase.from("profiles").select("id, full_name, role, relationship, linked_student_id").eq("is_active", true),
+      supabase.from("notes").select("*").eq("student_id", targetId).order("created_at", { ascending: false }),
     ]);
 
     setProfile(currentProfile ?? null);
-    setProfiles(profilesData ?? []);
+    setProfiles((profilesData ?? []).filter((item) => item.role === "admin" || item.linked_student_id === targetId));
     setNotes(notesData ?? []);
     setLoading(false);
   }
@@ -183,6 +176,7 @@ export default function NotesPage() {
       profile.role === "student" ? "private" : "shared";
 
     const { error } = await supabase.from("notes").insert({
+      student_id: studentId,
       author_id: profile.id,
       content: content.trim(),
       visibility,
@@ -351,7 +345,7 @@ export default function NotesPage() {
           <p>
             {profile?.role === "student"
               ? "ملاحظات العائلة وملاحظاتك الدراسية الخاصة"
-              : "أضف ملاحظات وتعليمات تظهر لجعفر والعائلة"}
+              : "أضف ملاحظات وتعليمات تظهر للتلميذ وعائلته"}
           </p>
         </div>
 
@@ -370,13 +364,13 @@ export default function NotesPage() {
             <h2>
               {profile?.role === "student"
                 ? "إضافة ملاحظة خاصة"
-                : "إضافة ملاحظة لجعفر"}
+                : "إضافة ملاحظة للتلميذ"}
             </h2>
 
             <p>
               {profile?.role === "student"
                 ? "هذه الملاحظة لن يراها أحد غيرك"
-                : "ستظهر هذه الملاحظة لجعفر وجميع أولياء الأمور"}
+                : "ستظهر هذه الملاحظة للتلميذ وأولياء أموره"}
             </p>
           </div>
         </div>

@@ -14,12 +14,14 @@ import {
   XCircle,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { getStudentContext } from "../../lib/student-context";
 import styles from "./exams.module.css";
 
 type Profile = {
   id: string;
   full_name: string;
   role: "student" | "guardian" | "admin";
+  linked_student_id: string | null;
 };
 
 type FamilyProfile = Profile & {
@@ -41,6 +43,7 @@ type Chapter = {
 
 type Exam = {
   id: string;
+  student_id: string;
   subject_id: string;
   chapter_id: string | null;
   title: string;
@@ -59,6 +62,7 @@ type Exam = {
 
 export default function ExamsPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [studentId, setStudentId] = useState("");
   const [profiles, setProfiles] = useState<FamilyProfile[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [chapters, setChapters] = useState<Chapter[]>([]);
@@ -103,7 +107,7 @@ export default function ExamsPage() {
 
     const { data: currentProfile } = await supabase
       .from("profiles")
-      .select("id, full_name, role")
+      .select("id, full_name, role, linked_student_id")
       .eq("id", user.id)
       .single();
 
@@ -113,6 +117,10 @@ export default function ExamsPage() {
     }
 
     setProfile(currentProfile);
+    let targetId: string;
+    try { targetId = (await getStudentContext(currentProfile)).studentId; }
+    catch (error) { window.alert(error instanceof Error ? error.message : "تعذر تحديد التلميذ."); setLoading(false); return; }
+    setStudentId(targetId);
 
     const [
       { data: subjectsData },
@@ -135,6 +143,7 @@ export default function ExamsPage() {
       supabase
         .from("exams")
         .select("*")
+        .eq("student_id", targetId)
         .order("scheduled_at", { ascending: true }),
 
       supabase
@@ -228,6 +237,7 @@ export default function ExamsPage() {
     setSaving(true);
 
     const { error } = await supabase.from("exams").insert({
+      student_id: studentId,
       subject_id: selectedSubject,
       chapter_id: selectedChapter || null,
       title: title.trim(),
@@ -256,9 +266,7 @@ export default function ExamsPage() {
   async function recordResult(exam: Exam, passed: boolean) {
     if (!profile || profile.role === "student") return;
 
-    const scoreText = window.prompt(
-      "اكتب درجة جعفر، أو اتركها فارغة:"
-    );
+    const scoreText = window.prompt("اكتب درجة التلميذ، أو اتركها فارغة:");
 
     if (scoreText === null) return;
 
@@ -305,17 +313,11 @@ export default function ExamsPage() {
     }
 
     if (exam.chapter_id) {
-      const { data: student } = await supabase
-        .from("profiles")
-        .select("id")
-        .eq("role", "student")
-        .single();
-
-      if (student) {
+      if (exam.student_id) {
         const { data: existingProgress } = await supabase
           .from("chapter_progress")
           .select("id")
-          .eq("student_id", student.id)
+          .eq("student_id", exam.student_id)
           .eq("chapter_id", exam.chapter_id)
           .maybeSingle();
 
@@ -331,7 +333,7 @@ export default function ExamsPage() {
             .eq("id", existingProgress.id);
         } else {
           await supabase.from("chapter_progress").insert({
-            student_id: student.id,
+            student_id: exam.student_id,
             chapter_id: exam.chapter_id,
             status: passed ? "passed" : "needs_review",
             reviewed_by: profile.id,
@@ -396,7 +398,7 @@ export default function ExamsPage() {
             الرئيسية
           </Link>
           <h1>الاختبارات</h1>
-          <p>مواعيد الاختبارات الورقية ونتائج جعفر</p>
+          <p>مواعيد الاختبارات الورقية ونتائج التلميذ المحدد</p>
         </div>
 
         <span className={styles.account}>

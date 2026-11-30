@@ -14,12 +14,14 @@ import {
   Trash2,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { getStudentContext } from "../../lib/student-context";
 import styles from "./sessions.module.css";
 
 type Profile = {
   id: string;
   full_name: string;
   role: "student" | "guardian" | "admin";
+  linked_student_id: string | null;
 };
 
 type Subject = {
@@ -105,7 +107,7 @@ export default function SessionsPage() {
 
     const { data: currentProfile } = await supabase
       .from("profiles")
-      .select("id, full_name, role")
+      .select("id, full_name, role, linked_student_id")
       .eq("id", user.id)
       .single();
 
@@ -116,18 +118,15 @@ export default function SessionsPage() {
 
     setProfile(currentProfile);
 
-    const { data: student } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("role", "student")
-      .single();
-
-    if (!student) {
+    let targetId: string;
+    try {
+      targetId = (await getStudentContext(currentProfile)).studentId;
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "تعذر تحديد التلميذ.");
       setLoading(false);
       return;
     }
-
-    setStudentId(student.id);
+    setStudentId(targetId);
 
     const [
       { data: subjectsData },
@@ -149,7 +148,7 @@ export default function SessionsPage() {
       supabase
         .from("study_sessions")
         .select("*")
-        .eq("student_id", student.id)
+        .eq("student_id", targetId)
         .order("started_at", { ascending: false })
         .limit(15),
     ]);
@@ -443,7 +442,7 @@ export default function SessionsPage() {
               <p className={styles.guardianMessage}>
                 {activeSession.paused_at
                   ? "الجلسة متوقفة مؤقتًا، وسيظهر الاستئناف هنا فورًا."
-                  : "جعفر يدرس الآن، وسيظهر وقت الجلسة هنا مباشرة."}
+                  : "التلميذ يدرس الآن، وسيظهر وقت الجلسة هنا مباشرة."}
               </p>
             )}
 
@@ -511,7 +510,7 @@ export default function SessionsPage() {
           </div>
         ) : (
           <p className={styles.guardianMessage}>
-            عندما يبدأ جعفر الدراسة ستظهر الجلسة والعداد هنا فورًا.
+            عندما يبدأ التلميذ الدراسة ستظهر الجلسة والعداد هنا فورًا.
           </p>
         )}
       </section>
@@ -520,7 +519,7 @@ export default function SessionsPage() {
         <div className={styles.sectionTitle}>
           <div>
             <h2>الجلسات السابقة</h2>
-            <p>آخر جلسات جعفر المكتملة</p>
+            <p>آخر جلسات التلميذ المكتملة</p>
           </div>
           <span>{completedSessions.length} جلسات</span>
         </div>

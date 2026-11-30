@@ -1,3 +1,4 @@
+.topbar label{display:flex;align-items:center;gap:7px;margin-top:5px;color:#52645e;font-size:12px;font-weight:700}.topbar label select{max-width:190px;padding:5px 8px;border:1px solid #dce1d9;border-radius:8px;background:#fff;color:#17322d;font:inherit}
 :root{--ink:#17322d;--muted:#6e7f79;--forest:#1f5b4e;--forest-dark:#16473d;--cream:#f7f3e9;--paper:#fffdf8;--line:#e8e8df}
 *{box-sizing:border-box}html{background:var(--cream)}body{margin:0;background:var(--cream);color:var(--ink);font-family:Tahoma,Arial,sans-serif}button,input{font:inherit}button{cursor:pointer}
 .login-page{min-height:100svh;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(410px,.92fr);position:relative;overflow:hidden;background:var(--forest)}

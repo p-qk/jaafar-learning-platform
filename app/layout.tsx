@@ -4,8 +4,8 @@ import "./globals.css";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const metadata: Metadata = {
-  title: "المنصة التعليمية | جعفر حسين",
-  description: "منصة عائلية لمتابعة دراسة جعفر وجلساته واختباراته وتقدمه.",
+  title: "المنصة التعليمية",
+  description: "منصة لمتابعة الدراسة والجلسات والاختبارات والتقدم.",
   manifest: `${basePath}/manifest.webmanifest`,
   icons: {
     icon: [

@@ -13,12 +13,14 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { getStudentContext } from "../../lib/student-context";
 import styles from "./schedule.module.css";
 
 type Profile = {
   id: string;
   full_name: string;
   role: "student" | "guardian" | "admin";
+  linked_student_id: string | null;
 };
 
 type Schedule = {
@@ -115,33 +117,21 @@ export default function SchedulePage() {
       return;
     }
 
-    const [
-      { data: currentProfile },
-      { data: scheduleData },
-      { data: changesData },
-    ] = await Promise.all([
-      supabase
-        .from("profiles")
-        .select("id, full_name, role")
-        .eq("id", user.id)
-        .single(),
-
-      supabase
-        .from("study_schedule")
-        .select("*")
-        .eq("is_active", true)
-        .order("day_of_week")
-        .order("sort_order"),
-
-      supabase
-        .from("schedule_changes")
-        .select("*")
-        .order("created_at", { ascending: false }),
+    const { data: currentProfile } = await supabase.from("profiles")
+      .select("id, full_name, role, linked_student_id").eq("id", user.id).single();
+    if (!currentProfile) { setLoading(false); return; }
+    let targetId: string;
+    try { targetId = (await getStudentContext(currentProfile)).studentId; }
+    catch (error) { window.alert(error instanceof Error ? error.message : "تعذر تحديد التلميذ."); setLoading(false); return; }
+    const [{ data: scheduleData }, { data: changesData }] = await Promise.all([
+      supabase.from("study_schedule").select("*").eq("student_id", targetId).eq("is_active", true).order("day_of_week").order("sort_order"),
+      supabase.from("schedule_changes").select("*").order("created_at", { ascending: false }),
     ]);
 
     setProfile(currentProfile ?? null);
     setSchedule(scheduleData ?? []);
-    setChanges(changesData ?? []);
+    const scheduleIds = new Set((scheduleData ?? []).map((item) => item.id));
+    setChanges((changesData ?? []).filter((item) => scheduleIds.has(item.schedule_id)));
     setLoading(false);
   }
 
@@ -266,7 +256,7 @@ export default function SchedulePage() {
           </Link>
 
           <h1>الجدول الدراسي</h1>
-          <p>مواعيد جلسات جعفر اليومية والأسبوعية</p>
+          <p>مواعيد جلسات التلميذ اليومية والأسبوعية</p>
         </div>
 
         <span className={styles.account}>
@@ -352,7 +342,7 @@ export default function SchedulePage() {
 
                   {profile?.role !== "student" && change && (
                     <span className={styles.familyNotice}>
-                      غيّر جعفر موعد هذه الجلسة
+                      غيّر التلميذ موعد هذه الجلسة
                     </span>
                   )}
 

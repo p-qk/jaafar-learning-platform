@@ -15,12 +15,14 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { getStudentContext } from "../../lib/student-context";
 import styles from "./subjects.module.css";
 
 type Profile = {
   id: string;
   full_name: string;
   role: "student" | "guardian" | "admin";
+  linked_student_id: string | null;
 };
 
 type Subject = {
@@ -105,7 +107,7 @@ export default function SubjectsPage() {
 
     const { data: currentProfile, error: profileError } = await supabase
       .from("profiles")
-      .select("id, full_name, role")
+      .select("id, full_name, role, linked_student_id")
       .eq("id", user.id)
       .single();
 
@@ -117,19 +119,15 @@ export default function SubjectsPage() {
 
     setProfile(currentProfile);
 
-    const { data: student } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("role", "student")
-      .single();
-
-    if (!student) {
-      setMessage("لم يتم العثور على حساب جعفر.");
+    let targetId: string;
+    try {
+      targetId = (await getStudentContext(currentProfile)).studentId;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "تعذر تحديد التلميذ.");
       setLoading(false);
       return;
     }
-
-    setStudentId(student.id);
+    setStudentId(targetId);
 
     let subjectsQuery = supabase
       .from("subjects")
@@ -157,11 +155,11 @@ export default function SubjectsPage() {
       supabase
         .from("chapter_progress")
         .select("*")
-        .eq("student_id", student.id),
+        .eq("student_id", targetId),
       supabase
         .from("subject_completion_requests")
         .select("id, student_id, subject_id, status, requested_at")
-        .eq("student_id", student.id)
+        .eq("student_id", targetId)
         .order("requested_at", { ascending: false }),
     ]);
 
@@ -362,7 +360,7 @@ export default function SubjectsPage() {
     const existing = progressByChapter.get(chapter.id);
 
     if (!existing) {
-      window.alert("يجب أن يرسل جعفر الفصل للاختبار أولًا.");
+      window.alert("يجب أن يرسل التلميذ الفصل للاختبار أولًا.");
       return;
     }
 
@@ -383,8 +381,9 @@ export default function SubjectsPage() {
 
     if (!window.confirm(`تصفير تقدم فصل «${chapter.title}» وإعادته إلى غير منجز؟`)) return;
 
-    const { error } = await supabase.rpc("admin_reset_chapter_progress", {
+    const { error } = await supabase.rpc("admin_reset_student_chapter_progress", {
       target_chapter_id: chapter.id,
+      target_student_id: studentId,
     });
 
     if (error) {
@@ -413,7 +412,7 @@ export default function SubjectsPage() {
             الرئيسية
           </Link>
           <h1>المواد والفصول</h1>
-          <p>تقدم جعفر المشترك بين جميع أفراد العائلة</p>
+          <p>تقدم التلميذ المحدد المشترك بين أفراد عائلته</p>
         </div>
 
         {profile?.role === "admin" && (
@@ -597,7 +596,7 @@ export default function SubjectsPage() {
                     <>
                       <div>
                         <strong>طلب إنهاء المادة بانتظار قرار العائلة</strong>
-                        <small>أكمل جعفر جميع الفصول وأرسل طلب الاختبار النهائي.</small>
+                        <small>أكمل التلميذ جميع الفصول وأرسل طلب الاختبار النهائي.</small>
                       </div>
                       {profile?.role !== "student" && (
                         <div className={styles.completionActions}>
@@ -615,7 +614,7 @@ export default function SubjectsPage() {
                       <button onClick={() => requestSubjectCompletion(subject)}>طلب اختبار إنهاء المادة</button>
                     </>
                   ) : (
-                    <span>أكمل جعفر جميع فصول هذه المادة ولم يرسل طلب الإنهاء بعد.</span>
+                    <span>أكمل التلميذ جميع فصول هذه المادة ولم يرسل طلب الإنهاء بعد.</span>
                   )}
                 </div>
               )}

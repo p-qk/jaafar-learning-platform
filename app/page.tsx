@@ -8,13 +8,14 @@ import {
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
+import { getStudentContext, selectStudent, StudentProfile } from "../lib/student-context";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 const INTERNAL_DOMAIN = "jaafar-learning.local";
 const STORAGE_KEY = "jaafar-learning-session";
 
-type Profile = { id: string; login_id: string; full_name: string; role: "student" | "guardian" | "admin"; relationship: "self" | "brother" | "father" | "mother" | "sister" };
+type Profile = { id: string; login_id: string; full_name: string; role: "student" | "guardian" | "admin"; relationship: "self" | "brother" | "father" | "mother" | "sister"; linked_student_id: string | null };
 type StoredSession = { accessToken: string; refreshToken: string; userId: string };
 type Subject = { id: string; name: string; color: string };
 type Chapter = { id: string; subject_id: string; title: string };
@@ -45,7 +46,7 @@ function formatDuration(seconds: number) {
 }
 
 async function loadProfile(accessToken: string, userId: string): Promise<Profile> {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/profiles?select=id,login_id,full_name,role,relationship&id=eq.${encodeURIComponent(userId)}&limit=1`, {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/profiles?select=id,login_id,full_name,role,relationship,linked_student_id&id=eq.${encodeURIComponent(userId)}&limit=1`, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) throw new Error("PROFILE_REQUEST_FAILED");
@@ -55,7 +56,7 @@ async function loadProfile(accessToken: string, userId: string): Promise<Profile
 }
 
 function BrandMark() {
-  return <div className="brand-lockup"><span className="brand-mark"><GraduationCap /></span><span><strong>المنصة التعليمية</strong><small>رحلة جعفر نحو التفوق</small></span></div>;
+  return <div className="brand-lockup"><span className="brand-mark"><GraduationCap /></span><span><strong>المنصة التعليمية</strong><small>رحلة التعلم نحو التفوق</small></span></div>;
 }
 
 function LoginScreen({ onLogin }: { onLogin: (profile: Profile) => void }) {
@@ -88,7 +89,7 @@ function LoginScreen({ onLogin }: { onLogin: (profile: Profile) => void }) {
 
   return <main className="login-page" dir="rtl">
     <div className="login-orb login-orb-one" /><div className="login-orb login-orb-two" />
-    <section className="login-intro"><BrandMark /><div className="intro-copy"><span className="eyebrow"><Sparkles size={16} /> تنظيم، متابعة، إنجاز</span><h1>كل خطوة دراسية<br />تصنع فرقًا.</h1><p>مكان واحد يجمع جلسات جعفر، اختبارات العائلة، الملاحظات، وتقدم المواد والفصول.</p></div><div className="feature-row"><span><Clock3 /> جلسات مباشرة</span><span><ClipboardCheck /> اختبارات ومتابعة</span><span><ShieldCheck /> عائلي وآمن</span></div></section>
+    <section className="login-intro"><BrandMark /><div className="intro-copy"><span className="eyebrow"><Sparkles size={16} /> تنظيم، متابعة، إنجاز</span><h1>كل خطوة دراسية<br />تصنع فرقًا.</h1><p>مكان واحد يجمع جلسات الدراسة، اختبارات العائلة، الملاحظات، وتقدم المواد والفصول.</p></div><div className="feature-row"><span><Clock3 /> جلسات مباشرة</span><span><ClipboardCheck /> اختبارات ومتابعة</span><span><ShieldCheck /> عائلي وآمن</span></div></section>
     <section className="login-panel-wrap"><form className="login-card" onSubmit={submit}><div className="mobile-brand"><BrandMark /></div><div className="login-card-head"><span className="login-icon"><BookOpen /></span><div><p>مرحبًا بك</p><h2>سجّل الدخول إلى المنصة</h2></div></div><label htmlFor="login-id">المعرّف الشخصي</label><div className="input-shell" dir="ltr"><input id="login-id" value={loginId} onChange={(event) => setLoginId(event.target.value)} placeholder="jaafar" autoComplete="username" spellCheck={false} /></div><label htmlFor="pin">رمز PIN</label><div className="input-shell" dir="ltr"><input id="pin" type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" autoComplete="current-password" /></div>{error && <p className="form-error">{error}</p>}<button className="primary-button" type="submit" disabled={loading}>{loading ? <span className="spinner" /> : <>دخول إلى المنصة <ChevronLeft size={19} /></>}</button></form></section>
   </main>;
 }
@@ -100,6 +101,8 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(new Date());
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [students, setStudents] = useState<StudentProfile[]>([]);
+  const [studentId, setStudentId] = useState("");
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [progress, setProgress] = useState<Progress[]>([]);
@@ -115,21 +118,23 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
     if (!raw) return;
     const saved = JSON.parse(raw) as StoredSession;
     await supabase.auth.setSession({ access_token: saved.accessToken, refresh_token: saved.refreshToken });
-    const { data: student } = await supabase.from("profiles").select("id").eq("role", "student").single();
-    if (!student) return setLoading(false);
+    const context = await getStudentContext(profile);
+    const targetId = context.studentId;
+    setStudents(context.students);
+    setStudentId(targetId);
     const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
     const results = await Promise.all([
-      supabase.from("profiles").select("id, login_id, full_name, role, relationship").eq("is_active", true),
+      supabase.from("profiles").select("id, login_id, full_name, role, relationship, linked_student_id").eq("is_active", true),
       supabase.from("subjects").select("id, name, color").eq("is_active", true).order("sort_order"),
       supabase.from("chapters").select("id, subject_id, title").eq("is_active", true).order("sort_order"),
-      supabase.from("chapter_progress").select("chapter_id, status").eq("student_id", student.id),
-      supabase.from("study_schedule").select("id, title, start_time, end_time, sort_order").eq("is_active", true).eq("day_of_week", now.getDay()).order("sort_order"),
+      supabase.from("chapter_progress").select("chapter_id, status").eq("student_id", targetId),
+      supabase.from("study_schedule").select("id, title, start_time, end_time, sort_order").eq("student_id", targetId).eq("is_active", true).eq("day_of_week", now.getDay()).order("sort_order"),
       supabase.from("schedule_changes").select("schedule_id, new_start_time, new_end_time, created_at").eq("schedule_date", todayKey).order("created_at", { ascending: false }),
-      supabase.from("study_sessions").select("id, subject_id, chapter_id, status, started_at, duration_seconds, paused_at, pause_reason, total_paused_seconds").eq("student_id", student.id).gte("started_at", weekAgo.toISOString()).order("started_at", { ascending: false }),
-      supabase.from("exams").select("id, subject_id, title, scheduled_at, status").eq("status", "scheduled").order("scheduled_at").limit(10),
-      supabase.from("notes").select("id, author_id, content, created_at").eq("visibility", "shared").order("created_at", { ascending: false }).limit(4),
+      supabase.from("study_sessions").select("id, subject_id, chapter_id, status, started_at, duration_seconds, paused_at, pause_reason, total_paused_seconds").eq("student_id", targetId).gte("started_at", weekAgo.toISOString()).order("started_at", { ascending: false }),
+      supabase.from("exams").select("id, subject_id, title, scheduled_at, status").eq("student_id", targetId).eq("status", "scheduled").order("scheduled_at").limit(10),
+      supabase.from("notes").select("id, author_id, content, created_at").eq("student_id", targetId).eq("visibility", "shared").order("created_at", { ascending: false }).limit(4),
     ]);
-    setProfiles((results[0].data as Profile[]) ?? []); setSubjects(results[1].data ?? []); setChapters(results[2].data ?? []);
+    setProfiles(((results[0].data as Profile[]) ?? []).filter((item) => item.role === "admin" || item.linked_student_id === targetId)); setSubjects(results[1].data ?? []); setChapters(results[2].data ?? []);
     setProgress(results[3].data ?? []); setSchedule(results[4].data ?? []); setScheduleChanges(results[5].data ?? []);
     setSessions(results[6].data ?? []); setExams(results[7].data ?? []); setNotes(results[8].data ?? []); setLoading(false);
   }
@@ -151,6 +156,7 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
   const chapterById = useMemo(() => new Map(chapters.map((item) => [item.id, item])), [chapters]);
   const changeBySchedule = useMemo(() => { const map = new Map<string, ScheduleChange>(); scheduleChanges.forEach((item) => { if (!map.has(item.schedule_id)) map.set(item.schedule_id, item); }); return map; }, [scheduleChanges]);
   const activeSession = sessions.find((item) => item.status === "active");
+  const studentName = profiles.find((item) => item.id === studentId)?.full_name ?? "التلميذ";
   const elapsed = activeSession ? Math.max(0, Math.floor(((activeSession.paused_at ? new Date(activeSession.paused_at).getTime() : now.getTime()) - new Date(activeSession.started_at).getTime()) / 1000) - (activeSession.total_paused_seconds ?? 0)) : 0;
   const studiedSeconds = sessions.filter((item) => item.status === "completed").reduce((sum, item) => sum + item.duration_seconds, 0);
   const passedCount = progress.filter((item) => item.status === "passed").length;
@@ -158,7 +164,7 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
   const percentage = chapters.length ? Math.round((passedCount / chapters.length) * 100) : 0;
   const nextExam = exams[0];
   const notifications = [
-    ...(activeSession ? [{ id: activeSession.id, text: activeSession.paused_at ? `جلسة جعفر متوقفة مؤقتًا: ${activeSession.pause_reason ?? "دون سبب"}` : `جعفر يدرس الآن: ${subjectById.get(activeSession.subject_id ?? "")?.name ?? "جلسة دراسة"}`, route: "/sessions" }] : []),
+    ...(activeSession ? [{ id: activeSession.id, text: activeSession.paused_at ? `جلسة ${studentName} متوقفة مؤقتًا: ${activeSession.pause_reason ?? "دون سبب"}` : `${studentName} يدرس الآن: ${subjectById.get(activeSession.subject_id ?? "")?.name ?? "جلسة دراسة"}`, route: "/sessions" }] : []),
     ...(nextExam ? [{ id: nextExam.id, text: `اختبار قادم: ${nextExam.title}`, route: "/exams" }] : []),
     ...(readyCount ? [{ id: "ready", text: `${readyCount} فصل بانتظار الاختبار`, route: "/subjects" }] : []),
     ...notes.slice(0, 2).map((note) => ({ id: note.id, text: `ملاحظة من ${profileById.get(note.author_id)?.full_name ?? "العائلة"}`, route: "/notes" })),
@@ -173,7 +179,7 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
   return <main className="app-shell" dir="rtl">
     <aside className={menuOpen ? "sidebar sidebar-open" : "sidebar"}><div className="sidebar-brand"><BrandMark /></div><button className="sidebar-close" onClick={() => setMenuOpen(false)}><X /></button><nav>{navItems.map(([label, Icon, route]) => <button key={label} className={route === "/" ? "nav-item nav-active" : "nav-item"} onClick={() => router.push(route)}><Icon size={20} />{label}</button>)}</nav><div className="sidebar-user"><span className="avatar">{profile.full_name.charAt(0)}</span><div><strong>{profile.full_name}</strong><small>{roleLabels[profile.role]}</small></div><button onClick={onLogout}><LogOut size={18} /></button></div></aside>
     {menuOpen && <button className="menu-backdrop" onClick={() => setMenuOpen(false)} />}
-    <section className="main-area"><header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)}><Menu /></button><div><p>{dateLabel}</p><h1>أهلًا، {profile.full_name.split(" ")[0]} 👋</h1></div><div className="notifications-wrap"><button className="notification-button" onClick={() => setNotificationsOpen((value) => !value)}><Bell />{notifications.length > 0 && <span />}</button>{notificationsOpen && <div className="notifications-panel"><strong>الإشعارات</strong>{notifications.length === 0 ? <p>لا توجد إشعارات جديدة.</p> : notifications.map((item) => <button key={item.id} onClick={() => router.push(item.route)}>{item.text}<ChevronLeft size={15} /></button>)}</div>}</div></header>
+    <section className="main-area"><header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)}><Menu /></button><div><p>{dateLabel}</p><h1>أهلًا، {profile.full_name.split(" ")[0]} 👋</h1>{profile.role === "admin" && <label>متابعة التلميذ: <select value={studentId} onChange={(event) => selectStudent(event.target.value)}>{students.map((student) => <option key={student.id} value={student.id}>{student.full_name}</option>)}</select></label>}</div><div className="notifications-wrap"><button className="notification-button" onClick={() => setNotificationsOpen((value) => !value)}><Bell />{notifications.length > 0 && <span />}</button>{notificationsOpen && <div className="notifications-panel"><strong>الإشعارات</strong>{notifications.length === 0 ? <p>لا توجد إشعارات جديدة.</p> : notifications.map((item) => <button key={item.id} onClick={() => router.push(item.route)}>{item.text}<ChevronLeft size={15} /></button>)}</div>}</div></header>
       <div className="content-grid">
         <section className="hero-card"><div><span className="hero-kicker">{activeSession?.paused_at ? "الجلسة متوقفة مؤقتًا" : activeSession ? "جلسة جارية الآن" : nextExam ? "الاختبار القادم" : "متابعة جعفر اليوم"}</span><h2>{activeSession ? `${subjectById.get(activeSession.subject_id ?? "")?.name ?? "جلسة دراسة"} — ${formatDuration(elapsed)}` : nextExam ? nextExam.title : "لا توجد اختبارات قريبة"}</h2><p>{activeSession ? activeSession.paused_at ? `سبب التوقف: ${activeSession.pause_reason ?? "غير مذكور"}` : chapterById.get(activeSession.chapter_id ?? "")?.title : nextExam ? `${subjectById.get(nextExam.subject_id)?.name ?? ""} • ${new Intl.DateTimeFormat("ar-IQ", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(nextExam.scheduled_at))}` : "يمكن بدء جلسة جديدة أو متابعة الجدول والمواد."}</p><button onClick={() => router.push(activeSession ? "/sessions" : nextExam ? "/exams" : "/sessions")}><Play size={18} fill="currentColor" />{activeSession ? activeSession.paused_at ? "إدارة الجلسة المتوقفة" : "عرض الجلسة المباشرة" : nextExam ? "عرض الاختبارات" : "بدء جلسة الدراسة"}</button></div><div className="hero-visual"><span className="book book-one" /><span className="book book-two" /><span className="hero-clock"><Clock3 /></span></div></section>
         <section className="stats-row"><article><span className="stat-icon green"><CheckCircle2 /></span><div><strong>{passedCount}</strong><small>فصول مكتملة</small></div></article><article><span className="stat-icon gold"><Clock3 /></span><div><strong>{formatDuration(studiedSeconds)}</strong><small>دراسة آخر 7 أيام</small></div></article><article><span className="stat-icon blue"><ClipboardCheck /></span><div><strong>{exams.length}</strong><small>اختبارات قادمة</small></div></article></section>

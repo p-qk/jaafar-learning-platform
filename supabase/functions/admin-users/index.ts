@@ -59,15 +59,22 @@ Deno.serve(async (request) => {
     const pin = String(body.pin ?? "").trim();
     const role = String(body.role ?? "guardian");
     const relationship = String(body.relationship ?? "");
+    const linkedStudentId = String(body.linkedStudentId ?? "");
 
     if (!/^[a-z0-9_]{3,30}$/.test(loginId)) return response({ error: "المعرّف غير صالح." }, 400);
     if (!fullName) return response({ error: "اكتب الاسم الكامل." }, 400);
     if (!['student', 'guardian', 'admin'].includes(role)) return response({ error: "نوع الحساب غير صالح." }, 400);
     if (!['self', 'brother', 'father', 'mother', 'sister'].includes(relationship)) return response({ error: "صفة الحساب غير صالحة." }, 400);
+    if (role === "guardian") {
+      const { data: student, error: studentError } = await adminClient.from("profiles")
+        .select("id").eq("id", linkedStudentId).eq("role", "student").eq("is_active", true).maybeSingle();
+      if (studentError || !student) return response({ error: "اختر التلميذ الذي يتابعه ولي الأمر." }, 400);
+    }
 
     const email = `${loginId}@jaafar-learning.local`;
 
     if (action === "create") {
+      if (role === "admin") return response({ error: "لا يمكن إنشاء حساب مدير آخر." }, 403);
       if (!/^\d{6}$/.test(pin)) return response({ error: "PIN يجب أن يتكون من 6 أرقام." }, 400);
       const { data, error } = await adminClient.auth.admin.createUser({ email, password: pin, email_confirm: true });
       if (error) throw error;
@@ -77,14 +84,31 @@ Deno.serve(async (request) => {
         full_name: fullName,
         role,
         relationship,
+        linked_student_id: role === "guardian" ? linkedStudentId : null,
         is_active: true,
       });
       if (profileError) throw profileError;
+      if (role === "student") {
+        const { error: linkError } = await adminClient.from("profiles")
+          .update({ linked_student_id: data.user.id }).eq("id", data.user.id);
+        if (linkError) throw linkError;
+        const { data: template } = await adminClient.from("study_schedule")
+          .select("day_of_week, title, description, start_time, end_time, sort_order, is_active")
+          .eq("student_id", (await adminClient.from("profiles").select("id").eq("login_id", "jaafar").single()).data?.id ?? "");
+        if (template?.length) {
+          const { error: scheduleError } = await adminClient.from("study_schedule")
+            .insert(template.map((item) => ({ ...item, student_id: data.user.id })));
+          if (scheduleError) throw scheduleError;
+        }
+      }
       return response({ success: true });
     }
 
     if (action === "update") {
       if (!body.userId) return response({ error: "الحساب غير موجود." }, 400);
+      const { data: existing } = await adminClient.from("profiles")
+        .select("role").eq("id", body.userId).single();
+      if (!existing || existing.role !== role) return response({ error: "لا يمكن تغيير نوع حساب موجود." }, 400);
       const authChanges: Record<string, string> = { email };
       if (pin) {
         if (!/^\d{6}$/.test(pin)) return response({ error: "PIN يجب أن يتكون من 6 أرقام." }, 400);
@@ -97,6 +121,7 @@ Deno.serve(async (request) => {
         full_name: fullName,
         role,
         relationship,
+        linked_student_id: role === "guardian" ? linkedStudentId : role === "student" ? body.userId : null,
       }).eq("id", body.userId);
       if (profileError) throw profileError;
       return response({ success: true });
