@@ -183,7 +183,7 @@ export default function AccountsPage() {
     <header className={styles.header}>
       <div><Link href="/" className={styles.back}><ArrowRight size={18} />الرئيسية</Link>
         <h1>إدارة العائلات والحسابات</h1>
-        <p>كل ولي أمر مرتبط بتلميذ واحد. المدير يتابع جميع التلاميذ.</p>
+        <p>إضافة التلاميذ وأولياء الأمور وإدارة حسابات كل عائلة.</p>
       </div>
       <span><ShieldCheck size={18} /> {currentProfile?.full_name}</span>
     </header>
