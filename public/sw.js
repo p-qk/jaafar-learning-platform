@@ -1,4 +1,4 @@
-const CACHE = "jaafar-learning-v5";
+const CACHE = "educational-platform-v6";
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, "");
 const APP_SHELL = [
   `${BASE}/`,
@@ -34,4 +34,29 @@ self.addEventListener("fetch", (event) => {
       })
       .catch(() => caches.match(event.request).then((response) => response || caches.match(`${BASE}/`)))
   );
+});
+
+self.addEventListener("push", (event) => {
+  let message = {};
+  try { message = event.data?.json() ?? {}; } catch { message = {}; }
+  const route = typeof message.route === "string" && /^\/[a-z-]*$/.test(message.route)
+    ? message.route.slice(1) : "";
+  const url = new URL(route, self.registration.scope).href;
+  event.waitUntil(self.registration.showNotification(message.title || "المنصة التعليمية", {
+    body: message.body || "لديك تحديث جديد في المنصة.",
+    icon: `${BASE}/icon-192.png`,
+    badge: `${BASE}/icon-192.png`,
+    data: { url },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const url = event.notification.data?.url || self.registration.scope;
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const current = windows.find((client) => client.url.startsWith(self.registration.scope));
+    if (current) { await current.focus(); await current.navigate(url); }
+    else await self.clients.openWindow(url);
+  })());
 });

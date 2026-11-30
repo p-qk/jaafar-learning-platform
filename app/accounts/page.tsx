@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { ArrowRight, Pencil, Plus, RefreshCw, ShieldCheck, UserCheck, UserX, Users } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, Clock3, MessageSquareText, Pencil, Plus, RefreshCw, ShieldCheck, UserCheck, UserX, Users } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import styles from "./accounts.module.css";
 
@@ -32,6 +32,7 @@ export default function AccountsPage() {
   const [relationship, setRelationship] = useState<Profile["relationship"]>("father");
   const [linkedStudentId, setLinkedStudentId] = useState("");
   const [filter, setFilter] = useState("");
+  const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -92,6 +93,11 @@ export default function AccountsPage() {
     setRelationship(profile.relationship); setLinkedStudentId(profile.linked_student_id ?? "");
     setMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openStudentSection(studentId: string, route: string) {
+    localStorage.setItem("jaafar-learning-selected-student", studentId);
+    window.location.href = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${route}`;
   }
 
   async function callAdminFunction(payload: Record<string, unknown>) {
@@ -188,8 +194,6 @@ export default function AccountsPage() {
       <div><strong>{activeCount}</strong><span>حسابات فعّالة</span></div>
     </section>
 
-    <p className={styles.adminInfo}>المدير: <strong>{currentProfile?.full_name}</strong> — ID: {currentProfile?.login_id}. يمكنه متابعة جميع العائلات، ولا يتغير ربط عائلة عند إضافة حساب جديد.</p>
-
     {message && <p className={styles.message} role="status">{message}</p>}
 
     <form className={styles.form} onSubmit={saveAccount}>
@@ -226,19 +230,28 @@ export default function AccountsPage() {
     </form>
 
     <section className={styles.list}>
-      <div className={styles.listHeading}><div><h2>العائلات</h2><p>التلميذ وأولياء الأمور المرتبطون به</p></div>
+      <div className={styles.listHeading}><div><h2>العائلات</h2><p>اضغط على اسم التلميذ لعرض حسابه وعائلته</p></div>
         <div className={styles.listTools}><input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="ابحث باسم التلميذ أو ID" aria-label="بحث عن تلميذ" />
           <button type="button" onClick={() => void initialize()}><RefreshCw size={16} />تحديث</button></div>
       </div>
       {visibleStudents.map((student) => {
         const guardians = profiles.filter((item) => item.role === "guardian" && item.linked_student_id === student.id);
+        const expanded = expandedStudentId === student.id;
         return <div className={styles.familyCard} key={student.id}>
-          <div className={styles.studentRow}><span className={styles.avatar}>{student.full_name.charAt(0)}</span>
-            <div><h3>{student.full_name}</h3><small dir="ltr">ID: {student.login_id}</small><p>تلميذ • {guardians.length} أولياء أمور • {activity[student.id]?.chapters ?? "—"} سجل فصل • {activity[student.id]?.sessions ?? "—"} جلسة</p></div>
+          <button type="button" className={styles.familyToggle} aria-expanded={expanded} onClick={() => setExpandedStudentId(expanded ? null : student.id)}>
+            <span className={styles.avatar}>{student.full_name.charAt(0)}</span>
+            <span className={styles.studentSummary}><strong>{student.full_name}</strong><small dir="ltr">ID: {student.login_id}</small><span>{guardians.length} أولياء أمور • {activity[student.id]?.chapters ?? "—"} سجل فصل • {activity[student.id]?.sessions ?? "—"} جلسة</span></span>
             <span className={student.is_active ? styles.activeBadge : styles.inactiveBadge}>{student.is_active ? "فعّال" : "معطّل"}</span>
-            <div className={styles.actions}><button type="button" onClick={() => beginEdit(student)}><Pencil size={16} />تعديل</button>
+            <ChevronDown size={20} className={expanded ? styles.chevronOpen : styles.chevron} />
+          </button>
+          {expanded && <div className={styles.familyDetails}>
+            <div className={styles.studentControls}><strong>حساب التلميذ</strong><div className={styles.actions}><button type="button" onClick={() => beginEdit(student)}><Pencil size={16} />تعديل</button>
               <button type="button" onClick={() => toggleAccount(student)}>{student.is_active ? <UserX size={16} /> : <UserCheck size={16} />}{student.is_active ? "تعطيل" : "تفعيل"}</button></div>
-          </div>
+            </div>
+            <div className={styles.familyLinks}>
+              {([["/subjects", BookOpen, "المواد والتقدم"], ["/sessions", Clock3, "الجلسات"], ["/exams", ClipboardCheck, "الاختبارات"], ["/notes", MessageSquareText, "الملاحظات"], ["/schedule", CalendarDays, "الجدول"]] as const).map(([route, Icon, label]) =>
+                <button key={route} type="button" onClick={() => openStudentSection(student.id, route)}><Icon size={16} />{label}</button>)}
+            </div>
           <div className={styles.guardians}>
             {guardians.length === 0 ? <p className={styles.empty}>لم يُضف ولي أمر لهذا التلميذ بعد.</p> :
               guardians.map((guardian) => <div className={styles.guardianRow} key={guardian.id}>
@@ -248,6 +261,7 @@ export default function AccountsPage() {
                   <button type="button" onClick={() => toggleAccount(guardian)}>{guardian.is_active ? <UserX size={16} /> : <UserCheck size={16} />}{guardian.is_active ? "تعطيل" : "تفعيل"}</button></div>
               </div>)}
           </div>
+          </div>}
         </div>;
       })}
       {visibleStudents.length === 0 && <p className={styles.empty}>لا توجد نتائج مطابقة.</p>}

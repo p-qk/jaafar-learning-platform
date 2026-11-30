@@ -1,5 +1,5 @@
 {
-  "name":"المنصة التعليمية - جعفر حسين","short_name":"منصة جعفر",
+  "name":"المنصة التعليمية","short_name":"المنصة التعليمية",
   "description":"متابعة الدراسة والجلسات والاختبارات والتقدم","start_url":"./","scope":"./","display":"standalone",
   "background_color":"#f7f3e9","theme_color":"#1f5b4e","lang":"ar","dir":"rtl",
   "icons":[

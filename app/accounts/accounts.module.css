@@ -1,5 +1,5 @@
 .page{min-height:100vh;padding:32px clamp(14px,4vw,48px) 70px;background:#f5f6f1;color:#17322d}
-.header,.summary,.form,.list,.message,.adminInfo{max-width:1100px;margin:0 auto 22px}
+.header,.summary,.form,.list,.message{max-width:1100px;margin:0 auto 22px}
 .header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
 .back{display:inline-flex;align-items:center;gap:7px;margin-bottom:14px;color:#1f5b4e;text-decoration:none;font-weight:700}
 .header h1{margin:0 0 8px;font-size:clamp(27px,4vw,38px)}
@@ -8,7 +8,6 @@
 .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .summary div{display:flex;align-items:center;gap:12px;padding:17px 20px;border:1px solid #dfe6df;border-radius:16px;background:#fffefa}
 .summary strong{font-size:25px;color:#1f5b4e}.summary span{font-size:14px;color:#60746b}
-.adminInfo{padding:12px 17px;border:1px solid #dce6df;border-radius:12px;background:#edf6ef;color:#315b4d;line-height:1.6}
 .form,.list{padding:clamp(20px,3vw,30px);border:1px solid #e1e5de;border-radius:21px;background:#fffefa;box-shadow:0 10px 35px #17322d0a}
 .formHeading{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .formHeading>svg{width:44px;height:44px;padding:10px;border-radius:13px;color:white;background:#1f5b4e}
@@ -33,6 +32,11 @@
 .listHeading input{width:min(300px,100%)}
 .listTools{display:flex;align-items:center;gap:8px}.listTools button{display:inline-flex;align-items:center;gap:6px;border:1px solid #d9e3da;border-radius:10px;padding:10px 13px;background:#f4f7f2;color:#1f5b4e;font-weight:700;white-space:nowrap}
 .familyCard{margin-top:14px;border:1px solid #dce5dd;border-radius:17px;overflow:hidden;background:white}
+.familyToggle{width:100%;display:grid;grid-template-columns:45px minmax(140px,1fr) auto 22px;align-items:center;gap:14px;padding:17px;border:0;background:#f1f7f1;color:#17322d;text-align:right;cursor:pointer}
+.familyToggle:hover{background:#eaf3eb}.studentSummary{display:grid;gap:4px}.studentSummary strong{font-size:17px}.studentSummary small{justify-self:start;color:#60746b;font-size:12px}.studentSummary>span{color:#60746b;font-size:13px}
+.chevron,.chevronOpen{transition:transform .2s}.chevronOpen{transform:rotate(180deg)}
+.familyDetails{padding:0 15px 12px}.studentControls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 3px;border-bottom:1px solid #e9ede7}.studentControls>strong{font-size:14px}
+.familyLinks{display:flex;flex-wrap:wrap;gap:8px;padding:14px 3px}.familyLinks button{display:inline-flex;align-items:center;gap:6px;padding:9px 11px;border:1px solid #dce7de;border-radius:10px;background:#f3f8f2;color:#1f5b4e;font-size:12px;font-weight:700}
 .studentRow,.guardianRow{display:grid;grid-template-columns:45px minmax(140px,1fr) auto auto;align-items:center;gap:14px;padding:16px}
 .studentRow{background:#f1f7f1}.studentRow h3{margin:0 0 4px;font-size:17px}.studentRow p{margin:5px 0 0;color:#60746b;font-size:13px}.studentRow small{font-size:12px;color:#60746b}
 .avatar{width:43px;height:43px;display:grid;place-items:center;border-radius:13px;background:#e2cd99;font-weight:800;font-size:20px}
@@ -50,4 +54,4 @@
 .unlinkedRow button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:9px;padding:9px 12px;background:#1f5b4e;color:white;font-weight:700}
 .loading{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:12px;color:#1f5b4e;background:#f5f6f1}
 .spin{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:760px){.page{padding:20px 12px 45px}.header{align-items:flex-start;flex-direction:column}.summary div{display:grid;justify-items:center;text-align:center;padding:12px 8px;gap:3px}.summary strong{font-size:22px}.summary span{font-size:12px}.formGrid{grid-template-columns:1fr}.listHeading{align-items:stretch;flex-direction:column}.listHeading input{width:100%}.listTools{width:100%}.listTools input{flex:1}.studentRow,.guardianRow{grid-template-columns:42px 1fr auto}.actions{grid-column:2/-1;flex-wrap:wrap}.rolePicker button{flex:1;min-width:0}}
+@media(max-width:760px){.page{padding:20px 12px 45px}.header{align-items:flex-start;flex-direction:column}.summary div{display:grid;justify-items:center;text-align:center;padding:12px 8px;gap:3px}.summary strong{font-size:22px}.summary span{font-size:12px}.formGrid{grid-template-columns:1fr}.listHeading{align-items:stretch;flex-direction:column}.listHeading input{width:100%}.listTools{width:100%}.listTools input{flex:1}.familyToggle{grid-template-columns:42px 1fr auto 18px;gap:8px;padding:13px}.studentSummary>span{font-size:11px}.studentRow,.guardianRow{grid-template-columns:42px 1fr auto}.actions{grid-column:2/-1;flex-wrap:wrap}.rolePicker button{flex:1;min-width:0}}
