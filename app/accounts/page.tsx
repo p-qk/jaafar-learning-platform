@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, Clock3, MessageSquareText, Pencil, Plus, RefreshCw, ShieldCheck, UserCheck, UserX, Users } from "lucide-react";
 import { supabase } from "../../lib/supabase";
@@ -22,6 +23,7 @@ const relationshipNames: Record<Profile["relationship"], string> = {
 };
 
 export default function AccountsPage() {
+  const router = useRouter();
   const [currentProfile, setCurrentProfile] = useState<Profile | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [activity, setActivity] = useState<Record<string, { chapters: number | null; sessions: number | null }>>({});
@@ -98,7 +100,7 @@ export default function AccountsPage() {
 
   function openStudentSection(studentId: string, route: string) {
     localStorage.setItem("jaafar-learning-selected-student", studentId);
-    window.location.href = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${route}`;
+    router.push(route);
   }
 
   async function callAdminFunction(payload: Record<string, unknown>) {
@@ -180,7 +182,7 @@ export default function AccountsPage() {
 
   if (loading) return <main className={styles.loading}><RefreshCw className={styles.spin} /><p>جارٍ تحميل الحسابات...</p></main>;
 
-  return <main className={styles.page} dir="rtl">
+  return <main className={styles.page} dir="rtl" data-study-page="accounts">
     <header className={styles.header}>
       <div><div className="section-nav"><Link href="/" className={styles.back}><ArrowRight size={18} />الرئيسية</Link><SectionMenu isAdmin /></div>
         <h1>إدارة العائلات والحسابات</h1>
@@ -189,7 +191,7 @@ export default function AccountsPage() {
       <span><ShieldCheck size={18} /> {currentProfile?.full_name}</span>
     </header>
 
-    <section className={styles.summary}>
+    <section className={styles.summary} data-motion-list="volumes">
       <div><strong>{students.length}</strong><span>تلاميذ</span></div>
       <div><strong>{guardianCount}</strong><span>أولياء أمور</span></div>
       <div><strong>{activeCount}</strong><span>حسابات فعّالة</span></div>
@@ -230,7 +232,7 @@ export default function AccountsPage() {
       </div>
     </form>
 
-    <section className={styles.list}>
+    <section className={styles.list} data-motion-panel>
       <div className={styles.listHeading}><div><h2>العائلات</h2><p>اضغط على اسم التلميذ لعرض حسابه وعائلته</p></div>
         <div className={styles.listTools}><input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="ابحث باسم التلميذ أو ID" aria-label="بحث عن تلميذ" />
           <button type="button" onClick={() => void initialize()}><RefreshCw size={16} />تحديث</button></div>
@@ -253,7 +255,7 @@ export default function AccountsPage() {
               {([["/subjects", BookOpen, "المواد والتقدم"], ["/sessions", Clock3, "الجلسات"], ["/exams", ClipboardCheck, "الاختبارات"], ["/notes", MessageSquareText, "الملاحظات"], ["/schedule", CalendarDays, "الجدول"]] as const).map(([route, Icon, label]) =>
                 <button key={route} type="button" onClick={() => openStudentSection(student.id, route)}><Icon size={16} />{label}</button>)}
             </div>
-          <div className={styles.guardians}>
+          <div className={styles.guardians} data-motion-list="ledger">
             {guardians.length === 0 ? <p className={styles.empty}>لم يُضف ولي أمر لهذا التلميذ بعد.</p> :
               guardians.map((guardian) => <div className={styles.guardianRow} key={guardian.id}>
                 <span><Users size={18} /></span><div><strong>{guardian.full_name}</strong><small>{relationshipNames[guardian.relationship]} • ID: {guardian.login_id}</small></div>

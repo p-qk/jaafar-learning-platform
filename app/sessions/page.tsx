@@ -359,7 +359,7 @@ export default function SessionsPage() {
   }
 
   return (
-    <main className={styles.page} dir="rtl">
+    <main className={styles.page} dir="rtl" data-study-page="sessions">
       <header className={styles.header}>
         <div>
           <div className="section-nav"><Link href="/" className={styles.back}>
@@ -374,7 +374,7 @@ export default function SessionsPage() {
         </span>
       </header>
 
-      <section className={styles.liveCard}>
+      <section className={styles.liveCard} data-motion-panel data-session-state={activeSession?.paused_at ? "paused" : activeSession ? "active" : "idle"}>
         <div className={styles.liveHeading}>
           <span className={styles.clockIcon}>
             <Clock3 />
@@ -533,7 +533,7 @@ export default function SessionsPage() {
         )}
       </section>
 
-      <section className={styles.history}>
+      <section className={styles.history} data-motion-panel>
         <div className={styles.sectionTitle}>
           <div>
             <h2>الجلسات السابقة</h2>
@@ -542,7 +542,7 @@ export default function SessionsPage() {
           <span>{completedSessions.length} جلسات</span>
         </div>
 
-        <div className={styles.sessionList}>
+        <div className={styles.sessionList} data-motion-list="ledger">
           {completedSessions.length === 0 ? (
             <div className={styles.empty}>
               <Clock3 />

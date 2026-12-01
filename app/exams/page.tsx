@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -61,6 +61,20 @@ type Exam = {
   evaluated_at: string | null;
   created_at: string;
 };
+
+const resultPaper = Array.from({ length: 24 }, (_, index) => {
+  const side = index % 2 === 0 ? 1 : -1;
+  const spread = 76 + index * 37 % 146;
+  const height = 34 + index * 19 % 83;
+  return {
+    "--paper-apex-x": `${side * spread * .68}px`,
+    "--paper-apex-y": `-${height}px`,
+    "--paper-drift": `${spread * side}px`,
+    "--paper-turn": `${(260 + index * 43 % 490) * side}deg`,
+    "--paper-flight": `${2320 + index * 107 % 970}ms`,
+    animationDelay: `${380 + index * 31 % 330}ms`,
+  } as CSSProperties;
+});
 
 export default function ExamsPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -412,7 +426,7 @@ export default function ExamsPage() {
   }
 
   return (
-    <main className={styles.page} dir="rtl">
+    <main className={styles.page} dir="rtl" data-study-page="exams">
       <header className={styles.header}>
         <div>
           <div className="section-nav"><Link href="/" className={styles.back}>
@@ -520,7 +534,7 @@ export default function ExamsPage() {
         </form>
       )}
 
-      <section className={styles.section}>
+      <section className={styles.section} data-motion-panel>
         <div className={styles.sectionHeading}>
           <div>
             <CalendarDays />
@@ -532,7 +546,7 @@ export default function ExamsPage() {
           <strong>{upcomingExams.length}</strong>
         </div>
 
-        <div className={styles.examList}>
+        <div className={styles.examList} data-motion-list="ledger">
           {upcomingExams.length === 0 ? (
             <div className={styles.empty}>
               <CalendarDays />
@@ -626,7 +640,7 @@ export default function ExamsPage() {
         </div>
       </section>
 
-      <section className={styles.section}>
+      <section className={styles.section} data-motion-panel>
         <div className={styles.sectionHeading}>
           <div>
             <CheckCircle2 />
@@ -638,7 +652,7 @@ export default function ExamsPage() {
           <strong>{completedExams.length}</strong>
         </div>
 
-        <div className={styles.examList}>
+        <div className={styles.examList} data-motion-list="ledger">
           {completedExams.length === 0 ? (
             <div className={styles.empty}>
               <ClipboardCheck />
@@ -707,13 +721,14 @@ export default function ExamsPage() {
           key={openedResult.id}
           ref={dialog}
           className={styles.resultDialog}
+          data-result-passed={openedResult.passed === true || undefined}
           aria-labelledby="exam-result-title"
           onClose={() => setOpenedResultId(null)}
         >
           {openedResult.passed === true && profile?.role === "student" && (
             <div className={styles.confetti} aria-hidden="true">
-              {Array.from({ length: 18 }, (_, index) => (
-                <i key={index} style={{ left: `${(index * 37) % 100}%`, animationDelay: `${(index % 6) * 65}ms` }} />
+              {resultPaper.map((flight, index) => (
+                <i key={index} style={flight} />
               ))}
             </div>
           )}

@@ -246,7 +246,7 @@ export default function SchedulePage() {
   }
 
   return (
-    <main className={styles.page} dir="rtl">
+    <main className={styles.page} dir="rtl" data-study-page="schedule">
       <header className={styles.header}>
         <div>
           <div className="section-nav"><Link href="/" className={styles.back}>
@@ -262,7 +262,7 @@ export default function SchedulePage() {
         </span>
       </header>
 
-      <section className={styles.todaySection}>
+      <section className={styles.todaySection} data-motion-panel>
         <div className={styles.todayHeading}>
           <div>
             <span className={styles.todayIcon}>
@@ -286,7 +286,7 @@ export default function SchedulePage() {
           <strong>{todaySchedule.length}</strong>
         </div>
 
-        <div className={styles.todayList}>
+        <div className={styles.todayList} data-motion-list="ledger">
           {todaySchedule.length === 0 ? (
             <div className={styles.empty}>
               <CalendarDays size={32} />
@@ -416,7 +416,7 @@ export default function SchedulePage() {
         </div>
       </section>
 
-      <section className={styles.weekSection}>
+      <section className={styles.weekSection} data-motion-panel>
         <div className={styles.sectionHeading}>
           <CalendarDays size={23} />
           <div>
@@ -425,7 +425,7 @@ export default function SchedulePage() {
           </div>
         </div>
 
-        <div className={styles.weekGrid}>
+        <div className={styles.weekGrid} data-motion-list="volumes">
           {dayNames.map((dayName, dayNumber) => {
             const daySchedule = schedule.filter(
               (item) => item.day_of_week === dayNumber

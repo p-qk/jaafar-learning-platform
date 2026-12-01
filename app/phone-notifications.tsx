@@ -55,13 +55,17 @@ export async function phoneNotificationsEnabled(userId: string) {
 }
 
 export async function removePhoneSubscription() {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
-  const registration = await navigator.serviceWorker.ready;
-  const subscription = await registration.pushManager.getSubscription();
-  if (!subscription) return;
-  try { await pushRequest("unsubscribe", { endpoint: subscription.endpoint }); }
-  finally {
-    await subscription.unsubscribe();
+  try {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    const registration = await navigator.serviceWorker.getRegistration();
+    const subscription = await registration?.pushManager.getSubscription();
+    if (!subscription) return;
+    try {
+      await pushRequest("unsubscribe", { endpoint: subscription.endpoint });
+    } finally {
+      await subscription.unsubscribe();
+    }
+  } finally {
     localStorage.removeItem(ownerKey);
   }
 }

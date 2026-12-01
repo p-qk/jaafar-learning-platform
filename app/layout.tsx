@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./mascot.css";
+import "./motion.css";
 import PlatformCurtain from "./platform-curtain";
 import ThemeLoader from "./theme-loader";
 

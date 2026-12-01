@@ -127,14 +127,14 @@ export default function SettingsPage() {
 
   if (loading || !profile) return <main className={styles.loading}>جارٍ تحميل الإعدادات...</main>;
 
-  return <main className={styles.page} dir="rtl">
+  return <main className={styles.page} dir="rtl" data-study-page="settings">
     <header className={styles.header}>
       <div className="section-nav"><Link href="/" className={styles.back}><ArrowRight size={18} />الرئيسية</Link><SectionMenu isAdmin={profile.role === "admin"} /></div>
       <h1>الإعدادات</h1>
       <p>حسابك، إشعارات هاتفك، وألوان منصتك.</p>
     </header>
 
-    <section className={styles.card}>
+    <section className={styles.card} data-motion-panel>
       <div className={styles.heading}><UserRound size={22} /><div><h2>بيانات حسابك</h2><p>{roleNames[profile.role]} · التعديل يخص حسابك فقط</p></div></div>
       <form onSubmit={saveAccount} className={styles.form}>
         <label>الاسم الذي يظهر في المنصة<input value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={80} required /></label>
@@ -147,9 +147,9 @@ export default function SettingsPage() {
       </form>
     </section>
 
-    <section className={styles.card}>
+    <section className={styles.card} data-motion-panel>
       <div className={styles.heading}><Palette size={22} /><div><h2>مظهر المنصة</h2><p>اختر اللون الذي ترتاح له. سيظهر على أجهزتك عند دخولك بهذا الحساب.</p></div></div>
-      <div className={styles.themes}>
+      <div className={styles.themes} data-motion-list="volumes">
         {themes.map((theme) => <button key={theme.id} type="button" className={profile.theme === theme.id ? styles.themeSelected : styles.themeOption} onClick={() => void chooseTheme(theme.id)} disabled={saving} aria-pressed={profile.theme === theme.id}>
           <span className={styles.themePreview} style={{ background: theme.colors[1] }}><i style={{ background: theme.colors[0] }} /><b style={{ background: theme.colors[2] }} /></span>
           <span>{theme.name}</span>{profile.theme === theme.id && <Check size={18} />}
@@ -158,7 +158,7 @@ export default function SettingsPage() {
       {themeMessage && <p className={styles.message} role="status">{themeMessage}</p>}
     </section>
 
-    <section className={styles.notifications}>
+    <section className={styles.notifications} data-motion-panel>
       <PhoneNotifications userId={profile.id} isAdmin={profile.role === "admin"} />
     </section>
   </main>;

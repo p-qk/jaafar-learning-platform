@@ -405,7 +405,7 @@ export default function SubjectsPage() {
   }
 
   return (
-    <main className={styles.page} dir="rtl">
+    <main className={styles.page} dir="rtl" data-study-page="subjects">
       <header className={styles.header}>
         <div>
           <div className="section-nav"><Link href="/" className={styles.back}>
@@ -430,7 +430,7 @@ export default function SubjectsPage() {
         </div>
       )}
 
-      <section className={styles.grid}>
+      <section className={styles.grid} data-motion-list="volumes">
         {subjects.map((subject) => {
           const subjectChapters = chapters.filter(
             (chapter) => chapter.subject_id === subject.id

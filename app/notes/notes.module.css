@@ -176,6 +176,30 @@
   border: 1px solid #e0e6e2;
   border-radius: 17px;
   background: #fcfdfc;
+  box-shadow: 0 2px 6px #142e2310;
+  transition: box-shadow .57s ease, border-color .57s ease, background-color .57s ease;
+}
+
+.noteCard::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(134deg, var(--accent-soft), var(--paper));
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  pointer-events: none;
+  content: "";
+}
+.noteCard:hover, .noteCard:focus-within {
+  border-color: color-mix(in srgb, var(--forest) 35%, var(--line));
+  box-shadow: 0 9px 22px #18342918;
+}
+.noteForm textarea {
+  transition: box-shadow .65s ease, border-color .46s ease;
+}
+.noteForm textarea:focus {
+  box-shadow: inset 2px 0 var(--warm-accent), 0 0 0 4px var(--accent-soft);
 }
 
 .sharedIcon,

@@ -334,7 +334,7 @@ export default function NotesPage() {
   }
 
   return (
-    <main className={styles.page} dir="rtl">
+    <main className={styles.page} dir="rtl" data-study-page="notes">
       <header className={styles.header}>
         <div>
           <div className="section-nav"><Link href="/" className={styles.back}>
@@ -355,7 +355,7 @@ export default function NotesPage() {
         </span>
       </header>
 
-      <form className={styles.noteForm} onSubmit={addNote}>
+      <form className={styles.noteForm} onSubmit={addNote} data-motion-panel>
         <div className={styles.formHeading}>
           <span>
             <MessageSquarePlus size={23} />
@@ -398,7 +398,7 @@ export default function NotesPage() {
         </div>
       </form>
 
-      <section className={styles.section}>
+      <section className={styles.section} data-motion-panel>
         <div className={styles.sectionHeading}>
           <div>
             <Users size={22} />
@@ -426,7 +426,7 @@ export default function NotesPage() {
       </section>
 
       {profile?.role === "student" && (
-        <section className={styles.section}>
+        <section className={styles.section} data-motion-panel>
           <div className={styles.sectionHeading}>
             <div>
               <LockKeyhole size={22} />

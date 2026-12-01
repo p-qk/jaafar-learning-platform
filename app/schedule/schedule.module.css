@@ -426,3 +426,34 @@
 }
 .slotActions a { text-decoration: none; }
 .todayCard:target { outline: 2px solid var(--forest); outline-offset: 2px; }
+
+.todayCard, .dayCard {
+  transition: background-color 500ms ease, border-color 500ms ease, box-shadow 500ms ease;
+}
+.todayCard:focus-within, .dayCard:focus-within {
+  border-color: var(--forest);
+  box-shadow: 0 8px 20px #183c2d16;
+}
+.timeBox svg { transition: transform 700ms cubic-bezier(.22, .74, .3, 1.13); }
+.todayCard:hover .timeBox svg, .todayCard:focus-within .timeBox svg { transform: rotate(-14deg); }
+.changedBadge {
+  animation: schedule-marker-settle 820ms cubic-bezier(.22, .75, .29, 1) backwards;
+}
+.changeForm {
+  transform-origin: 75% top;
+  animation: schedule-form-unfold 730ms cubic-bezier(.24, .78, .32, 1) backwards;
+}
+@keyframes schedule-marker-settle {
+  0% { opacity: .05; transform: translateX(9px) rotate(-8deg); }
+  70% { opacity: 1; transform: translateX(-1px) rotate(1.5deg); }
+  100% { transform: none; }
+}
+@keyframes schedule-form-unfold {
+  0% { opacity: .35; transform: perspective(670px) rotateX(-12deg) translateY(-5px); }
+  76% { opacity: 1; transform: rotateX(1deg); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .changedBadge, .changeForm { animation: none; }
+  .todayCard:hover .timeBox svg, .todayCard:focus-within .timeBox svg { transform: none; }
+}

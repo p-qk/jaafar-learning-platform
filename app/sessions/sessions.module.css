@@ -68,6 +68,7 @@
 }
 
 .clockIcon {
+  position: relative;
   width: 49px;
   height: 49px;
   border-radius: 15px;
@@ -75,6 +76,43 @@
   place-items: center;
   background: var(--accent-soft);
   color: var(--forest);
+}
+
+.clockIcon::after {
+  position: absolute;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--forest) 23%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+  content: "";
+}
+[data-session-state="active"] .clockIcon::after {
+  border-top: 2px solid var(--forest);
+  animation: study-dial 12s linear infinite;
+}
+[data-session-state="paused"] .clockIcon {
+  color: #84632d;
+  background: #f4e7c8;
+}
+[data-session-state="paused"] .clockIcon svg {
+  transform-origin: 50% 58%;
+  animation: study-brake 720ms cubic-bezier(.2, .76, .24, 1) backwards;
+}
+.liveCard[data-session-state="active"] {
+  box-shadow: 0 14px 45px #17322d0d, inset 0 2px var(--accent-soft);
+}
+.liveCard[data-session-state="paused"] {
+  box-shadow: 0 14px 45px #17322d0d, inset 0 2px #dcc492;
+}
+@keyframes study-dial { to { rotate: 360deg; } }
+@keyframes study-brake {
+  0% { rotate: 16deg; }
+  47% { rotate: -9deg; }
+  78% { rotate: 3deg; }
+  100% { rotate: 0deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liveCard .clockIcon::after, .liveCard .clockIcon svg, .liveCard .liveBadge::before { animation: none; }
 }
 
 .liveHeading div {
@@ -108,7 +146,7 @@
   margin-left: 6px;
   border-radius: 50%;
   background: #c74d40;
-  animation: pulse 1.2s infinite;
+  animation: pulse 2.8s ease-out infinite;
 }
 
 .pausedBadge {
@@ -127,8 +165,12 @@
   font-family: Consolas, monospace;
   font-size: clamp(46px, 9vw, 82px);
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  transition: color .46s ease;
   letter-spacing: 4px;
 }
+
+[data-session-state="paused"] .timer { color: #80612e; }
 
 .activeChapter {
   display: flex;
