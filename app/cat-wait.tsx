@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { catHeight, catStride, catWidth, paintShadowCat, stancePose, walkPose } from "../lib/shadow-cat";
+import { catHeight, catWidth, paintShadowCat, standingPose, walkPose } from "../lib/shadow-cat";
+
+const stepCycleSeconds = 1.24;
 
 export default function CatWait({ compact = false }: { compact?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -13,32 +15,25 @@ export default function CatWait({ compact = false }: { compact?: boolean }) {
     const context = screen?.getContext("2d");
     if (!screen || !context) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    screen.width = width * dpr;
-    screen.height = height * dpr;
+    screen.width = Math.round(width * dpr);
+    screen.height = Math.round(height * dpr);
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const scale = height * .84 / catHeight;
-    const silhouette = catWidth * scale;
-    const rest = (width - silhouette) / 2;
-    const travel = width + silhouette + 4;
-    const walkTime = travel / (catStride * scale * 1.65);
-    const started = performance.now();
-    const staticMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const scale = Math.min((width - 4) / catWidth, (height - 3) / catHeight);
     const color = getComputedStyle(screen).color;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const started = performance.now();
     let frame = 0;
 
-    const draw = (time: number) => {
-      const elapsed = Math.max(0, (time - started) / 1000);
-      // Restart off the left edge, after the whole cat has walked off the right.
-      const distance = travel * (elapsed % walkTime) / walkTime;
-      const left = distance - silhouette - 2;
+    const draw = (now: number) => {
+      const cycle = (now - started) / 1000 / stepCycleSeconds;
       context.clearRect(0, 0, width, height);
       context.save();
-      context.translate(staticMotion.matches ? rest : left, height * .08);
+      context.translate((width - catWidth * scale) / 2, (height - catHeight * scale) / 2);
       context.scale(scale, scale);
-      paintShadowCat(context, staticMotion.matches ? stancePose() : walkPose(distance / (catStride * scale)), color);
+      paintShadowCat(context, preference.matches ? standingPose() : walkPose(cycle), color);
       context.restore();
-      if (!staticMotion.matches) frame = requestAnimationFrame(draw);
+      if (!preference.matches) frame = requestAnimationFrame(draw);
     };
 
     const restart = () => {
@@ -46,10 +41,10 @@ export default function CatWait({ compact = false }: { compact?: boolean }) {
       draw(performance.now());
     };
     restart();
-    staticMotion.addEventListener("change", restart);
+    preference.addEventListener("change", restart);
     return () => {
       cancelAnimationFrame(frame);
-      staticMotion.removeEventListener("change", restart);
+      preference.removeEventListener("change", restart);
     };
   }, [width, height]);
 

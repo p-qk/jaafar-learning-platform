@@ -1,5 +1,5 @@
 import { curtainHem, type CurtainDirection, type CurtainFrame } from "./curtain-motion";
-import { catWidth, paintShadowCat } from "./shadow-cat";
+import { paintShadowCat } from "./shadow-cat";
 
 type Palette = { shade: string; fabric: string; seam: string };
 
@@ -103,20 +103,18 @@ export function paintCurtain(
   context.translate(actor.x, actor.y);
   context.scale(actor.scale, actor.scale);
   context.globalAlpha = actor.opacity;
-  const glow = context.createRadialGradient(83, 49, 0, 83, 49, catWidth * .65);
+  const glow = context.createRadialGradient(32, 102, 0, 32, 102, 115);
   glow.addColorStop(0, "#f6dca38c");
   glow.addColorStop(1, "#f6dca300");
   context.fillStyle = glow;
-  context.fillRect(-20, -55, 209, 210);
-  context.save();
-  context.translate(79, 99);
-  context.scale(65, 4);
-  const footprintShadow = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-  footprintShadow.addColorStop(0, "#07130f75");
-  footprintShadow.addColorStop(1, "#07130f00");
-  context.fillStyle = footprintShadow;
-  context.fillRect(-1, -1, 2, 2);
-  context.restore();
+  context.fillRect(0, -13, 148, 230);
+  const border = context.createLinearGradient(0, 47, 0, 169);
+  border.addColorStop(0, "#151a1800");
+  border.addColorStop(.22, "#151a1880");
+  border.addColorStop(.86, "#151a1880");
+  border.addColorStop(1, "#151a1800");
+  context.fillStyle = border;
+  context.fillRect(0, 47, 2.5, 122);
   paintShadowCat(context, actor.pose, "#0c1717");
   context.restore();
 }
