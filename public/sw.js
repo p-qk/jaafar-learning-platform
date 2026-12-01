@@ -1,12 +1,12 @@
-const CACHE = "educational-platform-v6";
+const CACHE = "educational-platform-v7";
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, "");
 const APP_SHELL = [
   `${BASE}/`,
   `${BASE}/manifest.webmanifest`,
-  `${BASE}/icon.svg`,
-  `${BASE}/icon-192.png`,
-  `${BASE}/icon-512.png`,
-  `${BASE}/apple-touch-icon.png`,
+  `${BASE}/app-icon.svg`,
+  `${BASE}/app-icon-192.png`,
+  `${BASE}/app-icon-512.png`,
+  `${BASE}/app-icon-180.png`,
 ];
 
 self.addEventListener("install", (event) => {
@@ -44,8 +44,8 @@ self.addEventListener("push", (event) => {
   const url = new URL(route, self.registration.scope).href;
   event.waitUntil(self.registration.showNotification(message.title || "المنصة التعليمية", {
     body: message.body || "لديك تحديث جديد في المنصة.",
-    icon: `${BASE}/icon-192.png`,
-    badge: `${BASE}/icon-192.png`,
+    icon: `${BASE}/app-icon-192.png`,
+    badge: `${BASE}/app-icon-192.png`,
     data: { url },
   }));
 });

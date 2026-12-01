@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
+import SectionMenu from "../section-menu";
 import styles from "./notes.module.css";
 
 type Profile = {
@@ -225,7 +226,7 @@ export default function NotesPage() {
   }
 
   async function deleteNote(note: Note) {
-    if (note.author_id !== profile?.id) return;
+    if (note.author_id !== profile?.id && profile?.role !== "admin") return;
 
     const confirmed = window.confirm(
       "هل تريد حذف هذه الملاحظة؟"
@@ -233,13 +234,14 @@ export default function NotesPage() {
 
     if (!confirmed) return;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("notes")
       .delete()
-      .eq("id", note.id);
+      .eq("id", note.id)
+      .select("id");
 
-    if (error) {
-      window.alert(error.message);
+    if (error || !data?.length) {
+      window.alert(error?.message ?? "تعذر حذف الملاحظة. تأكد من صلاحية الحساب.");
       return;
     }
 
@@ -290,15 +292,15 @@ export default function NotesPage() {
               <span>{formatDate(note.created_at)}</span>
             </div>
 
-            {isOwner && (
+            {(isOwner || profile?.role === "admin") && (
               <div className={styles.actions}>
-                <button
+                {isOwner && <button
                   type="button"
                   onClick={() => editNote(note)}
                   title="تعديل الملاحظة"
                 >
                   <Pencil size={16} />
-                </button>
+                </button>}
 
                 <button
                   type="button"
@@ -335,10 +337,9 @@ export default function NotesPage() {
     <main className={styles.page} dir="rtl">
       <header className={styles.header}>
         <div>
-          <Link href="/" className={styles.back}>
-            <ArrowRight size={18} />
-            الرئيسية
-          </Link>
+          <div className="section-nav"><Link href="/" className={styles.back}>
+            <ArrowRight size={18} />الرئيسية
+          </Link><SectionMenu isAdmin={profile?.role === "admin"} /></div>
 
           <h1>الملاحظات</h1>
 

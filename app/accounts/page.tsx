@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, Clock3, MessageSquareText, Pencil, Plus, RefreshCw, ShieldCheck, UserCheck, UserX, Users } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import SectionMenu from "../section-menu";
 import styles from "./accounts.module.css";
 
 type Profile = {
@@ -181,7 +182,7 @@ export default function AccountsPage() {
 
   return <main className={styles.page} dir="rtl">
     <header className={styles.header}>
-      <div><Link href="/" className={styles.back}><ArrowRight size={18} />الرئيسية</Link>
+      <div><div className="section-nav"><Link href="/" className={styles.back}><ArrowRight size={18} />الرئيسية</Link><SectionMenu isAdmin /></div>
         <h1>إدارة العائلات والحسابات</h1>
         <p>إضافة التلاميذ وأولياء الأمور وإدارة حسابات كل عائلة.</p>
       </div>

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
+import SectionMenu from "../section-menu";
 import styles from "./subjects.module.css";
 
 type Profile = {
@@ -407,10 +408,9 @@ export default function SubjectsPage() {
     <main className={styles.page} dir="rtl">
       <header className={styles.header}>
         <div>
-          <Link href="/" className={styles.back}>
-            <ArrowRight size={18} />
-            الرئيسية
-          </Link>
+          <div className="section-nav"><Link href="/" className={styles.back}>
+            <ArrowRight size={18} />الرئيسية
+          </Link><SectionMenu isAdmin={profile?.role === "admin"} /></div>
           <h1>المواد والفصول</h1>
           <p>تقدم التلميذ المحدد المشترك بين أفراد عائلته</p>
         </div>

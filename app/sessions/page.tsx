@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
+import SectionMenu from "../section-menu";
 import styles from "./sessions.module.css";
 
 type Profile = {
@@ -221,7 +222,7 @@ export default function SessionsPage() {
   );
 
   async function startSession() {
-    if (!profile || profile.role !== "student") return;
+    if (!profile || profile.role !== "student" || working) return;
 
     if (!selectedSubject || !selectedChapter) {
       window.alert("اختر المادة والفصل أولًا.");
@@ -235,13 +236,12 @@ export default function SessionsPage() {
       subject_id: selectedSubject,
       chapter_id: selectedChapter,
       status: "active",
-      started_at: new Date().toISOString(),
     });
 
     setWorking(false);
 
     if (error) {
-      window.alert(error.message);
+      window.alert(error.code === "23505" ? "لديك جلسة جارية بالفعل. حدّث الصفحة لمتابعتها." : error.message);
       return;
     }
 
@@ -346,10 +346,9 @@ export default function SessionsPage() {
     <main className={styles.page} dir="rtl">
       <header className={styles.header}>
         <div>
-          <Link href="/" className={styles.back}>
-            <ArrowRight size={18} />
-            الرئيسية
-          </Link>
+          <div className="section-nav"><Link href="/" className={styles.back}>
+            <ArrowRight size={18} />الرئيسية
+          </Link><SectionMenu isAdmin={profile?.role === "admin"} /></div>
           <h1>جلسات الدراسة</h1>
           <p>متابعة مباشرة لوقت الدراسة والمادة والفصل</p>
         </div>

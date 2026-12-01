@@ -6,6 +6,7 @@ import { ArrowRight, Check, LockKeyhole, Palette, UserRound } from "lucide-react
 import { supabase } from "../../lib/supabase";
 import { applyTheme, isTheme, ThemeId, themes } from "../../lib/theme";
 import PhoneNotifications, { removePhoneSubscription } from "../phone-notifications";
+import SectionMenu from "../section-menu";
 import styles from "./settings.module.css";
 
 type Profile = {
@@ -128,7 +129,7 @@ export default function SettingsPage() {
 
   return <main className={styles.page} dir="rtl">
     <header className={styles.header}>
-      <Link href="/" className={styles.back}><ArrowRight size={18} />الرئيسية</Link>
+      <div className="section-nav"><Link href="/" className={styles.back}><ArrowRight size={18} />الرئيسية</Link><SectionMenu isAdmin={profile.role === "admin"} /></div>
       <h1>الإعدادات</h1>
       <p>حسابك، إشعارات هاتفك، وألوان منصتك.</p>
     </header>

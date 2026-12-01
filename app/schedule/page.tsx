@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
+import SectionMenu from "../section-menu";
 import styles from "./schedule.module.css";
 
 type Profile = {
@@ -250,10 +251,9 @@ export default function SchedulePage() {
     <main className={styles.page} dir="rtl">
       <header className={styles.header}>
         <div>
-          <Link href="/" className={styles.back}>
-            <ArrowRight size={18} />
-            الرئيسية
-          </Link>
+          <div className="section-nav"><Link href="/" className={styles.back}>
+            <ArrowRight size={18} />الرئيسية
+          </Link><SectionMenu isAdmin={profile?.role === "admin"} /></div>
 
           <h1>الجدول الدراسي</h1>
           <p>مواعيد جلسات التلميذ اليومية والأسبوعية</p>

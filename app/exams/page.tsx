@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
+import SectionMenu from "../section-menu";
 import styles from "./exams.module.css";
 
 type Profile = {
@@ -393,10 +394,9 @@ export default function ExamsPage() {
     <main className={styles.page} dir="rtl">
       <header className={styles.header}>
         <div>
-          <Link href="/" className={styles.back}>
-            <ArrowRight size={18} />
-            الرئيسية
-          </Link>
+          <div className="section-nav"><Link href="/" className={styles.back}>
+            <ArrowRight size={18} />الرئيسية
+          </Link><SectionMenu isAdmin={profile?.role === "admin"} /></div>
           <h1>الاختبارات</h1>
           <p>مواعيد الاختبارات الورقية ونتائج التلميذ المحدد</p>
         </div>

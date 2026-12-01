@@ -5,7 +5,7 @@ import {
   Clock3, GraduationCap, LogOut, Menu, MessageSquareText, Play, ShieldCheck,
   Settings2, Sparkles, Users, X,
 } from "lucide-react";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 import { getStudentContext, selectStudent, StudentProfile } from "../lib/student-context";
@@ -104,6 +104,7 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notificationsRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(new Date());
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -157,6 +158,22 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
     return () => { window.clearInterval(timer); supabase.removeChannel(channel); };
   }, []);
 
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!notificationsRef.current?.contains(event.target as Node)) setNotificationsOpen(false);
+    };
+    const closeEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNotificationsOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeEscape);
+    };
+  }, [notificationsOpen]);
+
   const profileById = useMemo(() => new Map(profiles.map((item) => [item.id, item])), [profiles]);
   const subjectById = useMemo(() => new Map(subjects.map((item) => [item.id, item])), [subjects]);
   const chapterById = useMemo(() => new Map(chapters.map((item) => [item.id, item])), [chapters]);
@@ -186,7 +203,7 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
   return <main className="app-shell" dir="rtl">
     <aside className={menuOpen ? "sidebar sidebar-open" : "sidebar"}><div className="sidebar-brand"><BrandMark /></div><button className="sidebar-close" onClick={() => setMenuOpen(false)}><X /></button><nav>{navItems.map(([label, Icon, route]) => <button key={label} className={route === "/" ? "nav-item nav-active" : "nav-item"} onClick={() => router.push(route)}><Icon size={20} />{label}</button>)}</nav><div className="sidebar-user"><span className="avatar">{profile.full_name.charAt(0)}</span><div><strong>{profile.full_name}</strong><small>{roleLabels[profile.role]}</small></div><button onClick={onLogout}><LogOut size={18} /></button></div></aside>
     {menuOpen && <button className="menu-backdrop" onClick={() => setMenuOpen(false)} />}
-    <section className="main-area"><header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)}><Menu /></button><div><p>{dateLabel}</p><h1>أهلًا، {profile.full_name.split(" ")[0]} 👋</h1>{profile.role === "admin" && <label>متابعة التلميذ: <select value={studentId} onChange={(event) => selectStudent(event.target.value)}>{students.map((student) => <option key={student.id} value={student.id}>{student.full_name}</option>)}</select></label>}</div><div className="notifications-wrap"><button className="notification-button" onClick={() => setNotificationsOpen((value) => !value)}><Bell />{notifications.length > 0 && <span />}</button>{notificationsOpen && <div className="notifications-panel"><strong>الإشعارات</strong>{notifications.length === 0 ? <p>لا توجد إشعارات جديدة.</p> : notifications.map((item) => <button key={item.id} onClick={() => router.push(item.route)}>{item.text}<ChevronLeft size={15} /></button>)}</div>}</div></header>
+    <section className="main-area"><header className="topbar"><button className="menu-button" onClick={() => { setNotificationsOpen(false); setMenuOpen(true); }}><Menu /></button><div><p>{dateLabel}</p><h1>أهلًا، {profile.full_name.split(" ")[0]} 👋</h1>{profile.role === "admin" && <label>متابعة التلميذ: <select value={studentId} onChange={(event) => selectStudent(event.target.value)}>{students.map((student) => <option key={student.id} value={student.id}>{student.full_name}</option>)}</select></label>}</div><div className="notifications-wrap" ref={notificationsRef}><button className="notification-button" onClick={() => { setMenuOpen(false); setNotificationsOpen((value) => !value); }} aria-expanded={notificationsOpen} aria-label="الإشعارات"><Bell />{notifications.length > 0 && <span />}</button>{notificationsOpen && <div className="notifications-panel"><strong>الإشعارات</strong>{notifications.length === 0 ? <p>لا توجد إشعارات جديدة.</p> : notifications.map((item) => <button key={item.id} onClick={() => { setNotificationsOpen(false); router.push(item.route); }}>{item.text}<ChevronLeft size={15} /></button>)}</div>}</div></header>
       <div className="content-grid">
         <section className="hero-card"><div><span className="hero-kicker">{activeSession?.paused_at ? "الجلسة متوقفة مؤقتًا" : activeSession ? "جلسة جارية الآن" : nextExam ? "الاختبار القادم" : `متابعة ${studentName} اليوم`}</span><h2>{activeSession ? `${subjectById.get(activeSession.subject_id ?? "")?.name ?? "جلسة دراسة"} — ${formatDuration(elapsed)}` : nextExam ? nextExam.title : "لا توجد اختبارات قريبة"}</h2><p>{activeSession ? activeSession.paused_at ? `سبب التوقف: ${activeSession.pause_reason ?? "غير مذكور"}` : chapterById.get(activeSession.chapter_id ?? "")?.title : nextExam ? `${subjectById.get(nextExam.subject_id)?.name ?? ""} • ${new Intl.DateTimeFormat("ar-IQ", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(nextExam.scheduled_at))}` : "يمكن بدء جلسة جديدة أو متابعة الجدول والمواد."}</p><button onClick={() => router.push(activeSession ? "/sessions" : nextExam ? "/exams" : "/sessions")}><Play size={18} fill="currentColor" />{activeSession ? activeSession.paused_at ? "إدارة الجلسة المتوقفة" : "عرض الجلسة المباشرة" : nextExam ? "عرض الاختبارات" : "بدء جلسة الدراسة"}</button></div><div className="hero-visual"><span className="book book-one" /><span className="book book-two" /><span className="hero-clock"><Clock3 /></span></div></section>
         <NotificationNudge userId={profile.id} />
