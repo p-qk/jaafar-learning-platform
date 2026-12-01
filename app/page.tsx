@@ -11,6 +11,8 @@ import { supabase } from "../lib/supabase";
 import { getStudentContext, selectStudent, StudentProfile } from "../lib/student-context";
 import { detachForeignPhoneSubscription, removePhoneSubscription } from "./phone-notifications";
 import NotificationNudge from "./notification-nudge";
+import PlatformCat from "./platform-cat";
+import { loginCurtainEvent } from "./platform-curtain";
 import { applyTheme, ThemeId } from "../lib/theme";
 import { studyDateKey, studyWeekday } from "../lib/study-date";
 
@@ -94,7 +96,30 @@ function LoginScreen({ onLogin }: { onLogin: (profile: Profile) => void }) {
   return <main className="login-page" dir="rtl">
     <div className="login-orb login-orb-one" aria-hidden="true" /><div className="login-orb login-orb-two" aria-hidden="true" /><div className="login-orb login-orb-three" aria-hidden="true" />
     <section className="login-intro"><BrandMark /><div className="intro-copy"><span className="eyebrow"><Sparkles size={16} /> تنظيم، متابعة، إنجاز</span><h1>كل خطوة دراسية<br />تصنع فرقًا.</h1><p>مكان واحد يجمع جلسات الدراسة، اختبارات العائلة، الملاحظات، وتقدم المواد والفصول.</p></div><div className="feature-row"><span><Clock3 /> جلسات مباشرة</span><span><ClipboardCheck /> اختبارات ومتابعة</span><span><ShieldCheck /> عائلي وآمن</span></div></section>
-    <section className="login-panel-wrap"><form className="login-card" onSubmit={submit}><div className="mobile-brand"><BrandMark /></div><div className="login-card-head"><span className="login-icon"><BookOpen /></span><div><p>مرحبًا بك</p><h2>سجّل الدخول إلى المنصة</h2></div></div><label htmlFor="login-id">معرّف الدخول ID</label><div className="input-shell" dir="ltr"><input id="login-id" value={loginId} onChange={(event) => setLoginId(event.target.value)} placeholder="ID" autoComplete="username" spellCheck={false} /></div><label htmlFor="pin">رمز PIN</label><div className="input-shell" dir="ltr"><input id="pin" type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" autoComplete="current-password" /></div>{error && <p className="form-error">{error}</p>}<button className="primary-button" type="submit" disabled={loading}>{loading ? <span className="spinner" /> : <>دخول إلى المنصة <ChevronLeft size={19} /></>}</button></form></section>
+    <section className="login-panel-wrap">
+      <form className="login-card" onSubmit={submit}>
+        <div className="mobile-brand"><BrandMark /></div>
+        <div className="login-card-head">
+          <span className="login-icon"><BookOpen /></span>
+          <div><p>مرحبًا بك</p><h2>سجّل الدخول إلى المنصة</h2></div>
+        </div>
+        <div className="login-id-field">
+          <PlatformCat className="login-cat" />
+          <label htmlFor="login-id">معرّف الدخول ID</label>
+          <div className="input-shell" dir="ltr">
+            <input id="login-id" value={loginId} onChange={(event) => setLoginId(event.target.value)} placeholder="ID" autoComplete="username" spellCheck={false} />
+          </div>
+        </div>
+        <label htmlFor="pin">رمز PIN</label>
+        <div className="input-shell" dir="ltr">
+          <input id="pin" type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" autoComplete="current-password" />
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="primary-button" type="submit" disabled={loading} aria-busy={loading}>
+          {loading ? <><span className="spinner" /> جارٍ تسجيل الدخول</> : <>دخول إلى المنصة <ChevronLeft size={19} /></>}
+        </button>
+      </form>
+    </section>
   </main>;
 }
 
@@ -228,7 +253,7 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
     {menuOpen && <button className="menu-backdrop" onClick={() => setMenuOpen(false)} />}
     <section className="main-area"><header className="topbar"><button className="menu-button" onClick={() => { setNotificationsOpen(false); setMenuOpen(true); }}><Menu /></button><div><p>{dateLabel}</p><h1>أهلًا، {profile.full_name.split(" ")[0]} 👋</h1>{profile.role === "admin" && <label>متابعة التلميذ: <select value={studentId} onChange={(event) => selectStudent(event.target.value)}>{students.map((student) => <option key={student.id} value={student.id}>{student.full_name}</option>)}</select></label>}</div><div className="notifications-wrap" ref={notificationsRef}><button className="notification-button" onClick={() => { setMenuOpen(false); setNotificationsOpen((value) => !value); }} aria-expanded={notificationsOpen} aria-label="الإشعارات"><Bell />{notifications.length > 0 && <span />}</button>{notificationsOpen && <div className="notifications-panel"><strong>الإشعارات</strong>{notifications.length === 0 ? <p>لا توجد إشعارات جديدة.</p> : notifications.map((item) => <button key={item.id} onClick={() => { setNotificationsOpen(false); router.push(item.route); }}>{item.text}<ChevronLeft size={15} /></button>)}</div>}</div></header>
       <div className="content-grid">
-        <section className="hero-card"><div><span className="hero-kicker">{activeSession?.paused_at ? "الجلسة متوقفة مؤقتًا" : activeSession ? "جلسة جارية الآن" : nextExam ? "الاختبار القادم" : `متابعة ${studentName} اليوم`}</span><h2>{activeSession ? `${subjectById.get(activeSession.subject_id ?? "")?.name ?? "جلسة دراسة"} — ${formatDuration(elapsed)}` : nextExam ? nextExam.title : "لا توجد اختبارات قريبة"}</h2><p>{activeSession ? activeSession.paused_at ? `سبب التوقف: ${activeSession.pause_reason ?? "غير مذكور"}` : chapterById.get(activeSession.chapter_id ?? "")?.title : nextExam ? `${subjectById.get(nextExam.subject_id)?.name ?? ""} • ${new Intl.DateTimeFormat("ar-IQ", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(nextExam.scheduled_at))}` : "يمكن بدء جلسة جديدة أو متابعة الجدول والمواد."}</p><button onClick={() => router.push(activeSession ? "/sessions" : nextExam ? "/exams" : "/sessions")}><Play size={18} fill="currentColor" />{activeSession ? activeSession.paused_at ? "إدارة الجلسة المتوقفة" : "عرض الجلسة المباشرة" : nextExam ? "عرض الاختبارات" : "بدء جلسة الدراسة"}</button></div><div className="hero-visual"><span className="book book-one" /><span className="book book-two" /><span className="hero-clock"><Clock3 /></span></div></section>
+        <section className="hero-card"><div><span className="hero-kicker">{activeSession?.paused_at ? "الجلسة متوقفة مؤقتًا" : activeSession ? "جلسة جارية الآن" : nextExam ? "الاختبار القادم" : `متابعة ${studentName} اليوم`}</span><h2>{activeSession ? `${subjectById.get(activeSession.subject_id ?? "")?.name ?? "جلسة دراسة"} — ${formatDuration(elapsed)}` : nextExam ? nextExam.title : "لا توجد اختبارات قريبة"}</h2><p>{activeSession ? activeSession.paused_at ? `سبب التوقف: ${activeSession.pause_reason ?? "غير مذكور"}` : chapterById.get(activeSession.chapter_id ?? "")?.title : nextExam ? `${subjectById.get(nextExam.subject_id)?.name ?? ""} • ${new Intl.DateTimeFormat("ar-IQ", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(nextExam.scheduled_at))}` : "يمكن بدء جلسة جديدة أو متابعة الجدول والمواد."}</p><button onClick={() => router.push(activeSession ? "/sessions" : nextExam ? "/exams" : "/sessions")}><Play size={18} fill="currentColor" />{activeSession ? activeSession.paused_at ? "إدارة الجلسة المتوقفة" : "عرض الجلسة المباشرة" : nextExam ? "عرض الاختبارات" : "بدء جلسة الدراسة"}</button></div><div className="hero-visual" aria-hidden="true"><span className="book book-one" /><span className="book book-two" /><span className="hero-clock"><Clock3 /></span><span className="hero-sparkles" /><PlatformCat className="hero-cat" /></div></section>
         <NotificationNudge userId={profile.id} />
         {profile.role === "student" && latestResult && (
           <div className="notification-nudge">
@@ -264,6 +289,9 @@ export default function Home() {
   }, []);
   async function logout() { try { await removePhoneSubscription(); } catch { /* Browser subscription is removed locally when possible. */ } await supabase.auth.signOut().catch(() => undefined); localStorage.removeItem(STORAGE_KEY); applyTheme("forest"); setProfile(null); }
   if (booting) return <main className="boot-screen" dir="rtl"><BrandMark /><span className="spinner dark" /></main>;
-  if (!profile) return <LoginScreen onLogin={setProfile} />;
+  if (!profile) return <LoginScreen onLogin={(nextProfile) => {
+    setProfile(nextProfile);
+    window.dispatchEvent(new Event(loginCurtainEvent));
+  }} />;
   return <Dashboard profile={profile} onLogout={logout} />;
 }
