@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -11,6 +11,7 @@ import {
   Plus,
   RefreshCw,
   Trash2,
+  Trophy,
   XCircle,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
@@ -75,6 +76,8 @@ export default function ExamsPage() {
   const [scheduledAt, setScheduledAt] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [openedResultId, setOpenedResultId] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
 
   async function initialize() {
     const stored = localStorage.getItem("jaafar-learning-session");
@@ -224,6 +227,24 @@ export default function ExamsPage() {
         new Date(b.scheduled_at).getTime() -
         new Date(a.scheduled_at).getTime()
     );
+
+  const openedResult = completedExams.find((exam) => exam.id === openedResultId);
+
+  useEffect(() => {
+    if (loading) return;
+    function openLinkedResult() {
+      const match = /^#result-([0-9a-f-]{36})$/.exec(window.location.hash);
+      if (match) setOpenedResultId(match[1]);
+    }
+    openLinkedResult();
+    window.addEventListener("hashchange", openLinkedResult);
+    return () => window.removeEventListener("hashchange", openLinkedResult);
+  }, [loading]);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (openedResult && element && !element.open) element.showModal();
+  }, [openedResult]);
 
   async function createExam(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -646,12 +667,16 @@ export default function ExamsPage() {
                   </small>
                   <h3>{exam.title}</h3>
 
-                  {exam.result_note && (
+                  {profile?.role !== "student" && exam.result_note && (
                     <p>{exam.result_note}</p>
                   )}
                 </div>
 
-                <div className={styles.score}>
+                {profile?.role === "student" ? (
+                  <button type="button" className={styles.revealResult} onClick={() => setOpenedResultId(exam.id)}>
+                    عرض النتيجة
+                  </button>
+                ) : <div className={styles.score}>
                   <strong>
                     {exam.score ?? "-"}
                     {exam.max_score !== null
@@ -661,7 +686,7 @@ export default function ExamsPage() {
                   <small>
                     {exam.passed ? "ناجح" : "يحتاج مراجعة"}
                   </small>
-                </div>
+                </div>}
 
                 {profile?.role === "admin" && (
                   <button
@@ -677,6 +702,35 @@ export default function ExamsPage() {
           )}
         </div>
       </section>
+      {openedResult && (
+        <dialog
+          key={openedResult.id}
+          ref={dialog}
+          className={styles.resultDialog}
+          aria-labelledby="exam-result-title"
+          onClose={() => setOpenedResultId(null)}
+        >
+          {openedResult.passed === true && profile?.role === "student" && (
+            <div className={styles.confetti} aria-hidden="true">
+              {Array.from({ length: 18 }, (_, index) => (
+                <i key={index} style={{ left: `${(index * 37) % 100}%`, animationDelay: `${(index % 6) * 65}ms` }} />
+              ))}
+            </div>
+          )}
+          <span className={openedResult.passed ? styles.passedIcon : styles.failedIcon}>
+            {openedResult.passed ? <Trophy /> : <ClipboardCheck />}
+          </span>
+          <h2 id="exam-result-title">{openedResult.passed === true ? "أحسنت! نجحت في الاختبار" : openedResult.passed === false ? "الاختبار يحتاج إلى مراجعة" : "نتيجة الاختبار"}</h2>
+          <p>{openedResult.title}</p>
+          {openedResult.score !== null && (
+            <strong className={styles.dialogScore} dir="ltr">
+              {openedResult.score}{openedResult.max_score !== null ? ` / ${openedResult.max_score}` : ""}
+            </strong>
+          )}
+          {openedResult.result_note && <p>{openedResult.result_note}</p>}
+          <form method="dialog"><button className={styles.revealResult}>إغلاق</button></form>
+        </dialog>
+      )}
     </main>
   );
 }

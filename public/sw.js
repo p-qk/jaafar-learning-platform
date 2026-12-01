@@ -1,4 +1,4 @@
-const CACHE = "educational-platform-v7";
+const CACHE = "educational-platform-v8";
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, "");
 const APP_SHELL = [
   `${BASE}/`,
@@ -39,9 +39,10 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let message = {};
   try { message = event.data?.json() ?? {}; } catch { message = {}; }
-  const route = typeof message.route === "string" && /^\/[a-z-]*$/.test(message.route)
-    ? message.route.slice(1) : "";
-  const url = new URL(route, self.registration.scope).href;
+  const route = typeof message.route === "string"
+    ? /^\/([a-z-]*)(#(?:result|slot)-[0-9a-f-]{36})?$/.exec(message.route)
+    : null;
+  const url = new URL(route?.[1] ? route[1] + "/" + (route[2] ?? "") : "", self.registration.scope).href;
   event.waitUntil(self.registration.showNotification(message.title || "المنصة التعليمية", {
     body: message.body || "لديك تحديث جديد في المنصة.",
     icon: `${BASE}/app-icon-192.png`,

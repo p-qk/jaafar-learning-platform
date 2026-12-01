@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
+import { studyDateKey, studyWeekday } from "../../lib/study-date";
 import SectionMenu from "../section-menu";
 import styles from "./sessions.module.css";
 
@@ -72,6 +73,7 @@ export default function SessionsPage() {
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [selectedSubject, setSelectedSubject] = useState("");
   const [selectedChapter, setSelectedChapter] = useState("");
+  const [scheduledSlot, setScheduledSlot] = useState<{ id: string; title: string; date: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -128,6 +130,19 @@ export default function SessionsPage() {
       return;
     }
     setStudentId(targetId);
+
+    const params = new URLSearchParams(window.location.search);
+    const slot = params.get("slot");
+    const date = studyDateKey();
+    if (currentProfile.role === "student" && slot && params.get("date") === date
+        && /^[0-9a-f-]{36}$/.test(slot)) {
+      const { data: scheduled } = await supabase.from("study_schedule")
+        .select("id, title").eq("id", slot).eq("student_id", targetId)
+        .eq("day_of_week", studyWeekday(date)).eq("is_active", true).maybeSingle();
+      setScheduledSlot(scheduled ? { ...scheduled, date } : null);
+    } else {
+      setScheduledSlot(null);
+    }
 
     const [
       { data: subjectsData },
@@ -236,6 +251,7 @@ export default function SessionsPage() {
       subject_id: selectedSubject,
       chapter_id: selectedChapter,
       status: "active",
+      schedule_id: scheduledSlot?.date === studyDateKey() ? scheduledSlot.id : null,
     });
 
     setWorking(false);
@@ -462,6 +478,9 @@ export default function SessionsPage() {
           </>
         ) : profile?.role === "student" ? (
           <div className={styles.startForm}>
+            {scheduledSlot && <p className={styles.guardianMessage} style={{ gridColumn: "1 / -1" }}>
+              جلسة من الجدول · {scheduledSlot.title}
+            </p>}
             <label>
               المادة
               <select

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
+import { studyDateKey, studyWeekday } from "../../lib/study-date";
 import SectionMenu from "../section-menu";
 import styles from "./schedule.module.css";
 
@@ -55,14 +56,6 @@ const dayNames = [
   "السبت",
 ];
 
-function getLocalDateKey(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
 function formatTime(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
   const date = new Date(2000, 0, 1, hours, minutes);
@@ -85,8 +78,13 @@ export default function SchedulePage() {
   const [saving, setSaving] = useState(false);
 
   const today = new Date();
-  const todayKey = getLocalDateKey(today);
-  const todayNumber = today.getDay();
+  const todayKey = studyDateKey(today);
+  const todayNumber = studyWeekday(todayKey);
+
+  useEffect(() => {
+    if (loading || !window.location.hash.startsWith("#slot-")) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "center" });
+  }, [loading]);
 
   async function initialize() {
     const stored = localStorage.getItem("jaafar-learning-session");
@@ -279,6 +277,7 @@ export default function SchedulePage() {
                   day: "numeric",
                   month: "long",
                   year: "numeric",
+                  timeZone: "Asia/Baghdad",
                 }).format(today)}
               </p>
             </div>
@@ -302,7 +301,7 @@ export default function SchedulePage() {
                 change?.new_end_time ?? item.end_time;
 
               return (
-                <article className={styles.todayCard} key={item.id}>
+                <article className={styles.todayCard} key={item.id} id={`slot-${item.id}`}>
                   <div className={styles.timeBox}>
                     <Clock3 size={20} />
                     <strong>{formatTime(displayedStart)}</strong>
@@ -330,14 +329,15 @@ export default function SchedulePage() {
 
                   {profile?.role === "student" &&
                     editingId !== item.id && (
-                      <button
-                        type="button"
-                        className={styles.editButton}
-                        onClick={() => beginChange(item)}
-                      >
-                        <Pencil size={16} />
-                        تغيير الموعد
-                      </button>
+                      <div className={styles.slotActions}>
+                        <Link className={styles.editButton} href={`/sessions?slot=${item.id}&date=${todayKey}`}>
+                          بدء الجلسة
+                        </Link>
+                        <button type="button" className={styles.editButton} onClick={() => beginChange(item)}>
+                          <Pencil size={16} />
+                          تغيير الموعد
+                        </button>
+                      </div>
                     )}
 
                   {profile?.role !== "student" && change && (

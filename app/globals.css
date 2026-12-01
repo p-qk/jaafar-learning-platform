@@ -25,3 +25,67 @@
 
 .section-nav{display:flex;align-items:center;justify-content:space-between;gap:22px;width:100%;margin-bottom:12px}.section-nav>a{margin-bottom:0!important}.section-menu{position:relative;z-index:55}.section-menu-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:11px;background:var(--app-panel);color:var(--forest);font-size:13px;font-weight:700;white-space:nowrap}.section-menu-trigger:hover,.section-menu-trigger[aria-expanded="true"]{background:var(--accent-soft)}.section-menu-backdrop{position:fixed;inset:0;z-index:56;border:0;background:#122a2a3d;cursor:default}.section-menu-panel{position:absolute;top:calc(100% + 8px);left:0;z-index:57;width:min(240px,calc(100vw - 28px));display:grid;gap:3px;padding:9px;border:1px solid var(--line);border-radius:14px;background:var(--app-panel);box-shadow:0 18px 50px #17322d24}.section-menu-panel a{display:block;padding:11px 13px;border-radius:9px;color:var(--ink);font-size:13px;font-weight:700;text-decoration:none}.section-menu-panel a:hover,.section-menu-panel a[aria-current="page"]{background:var(--accent-soft);color:var(--forest)}
 .section-menu-trigger{position:relative;z-index:58}
+
+.section-nav .section-menu { order: -1; }
+.section-menu-panel { left: auto; inset-inline-start: 0; }
+
+.login-orb {
+  pointer-events: none;
+  animation: login-drift 13s ease-in-out infinite alternate;
+}
+.login-orb-two { animation-delay: -6s; }
+.login-orb-three {
+  width: min(35vw, 410px);
+  height: min(35vw, 410px);
+  inset-inline-start: 18%;
+  bottom: -12%;
+  background: #7bd6b3;
+  filter: blur(85px);
+  animation-delay: -3s;
+}
+.login-intro::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: radial-gradient(ellipse at 16% 24%, #92d3b755, transparent 58%),
+    radial-gradient(ellipse at 85% 78%, #f0dba642, transparent 60%);
+  animation: login-glow 10s ease-in-out infinite alternate;
+}
+.login-card, .app-shell .content-grid {
+  animation: platform-enter .35s ease-out;
+}
+.login-card { position: relative; z-index: 1; }
+button, a, input, select, textarea {
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease,
+    box-shadow .18s ease, scale .16s ease;
+}
+:is(button, a):focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
+:is(button:not(:disabled), a):active { scale: .97; }
+.sidebar :is(button, a):focus-visible { outline-color: var(--warm-accent); }
+.section-menu-panel, .notifications-panel { animation: platform-enter .2s ease-out both; }
+.notification-nudge > button {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--forest);
+  color: white;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@keyframes platform-enter {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes login-drift { to { transform: translate(65px, 78px) scale(1.18); } }
+@keyframes login-glow { from { opacity: .5; } to { opacity: 1; } }
+@media (max-width: 760px) {
+  .login-orb-one { background: var(--accent-soft); opacity: .86; }
+  .login-orb-two { left: 5%; bottom: -2%; opacity: .4; }
+  .login-orb-three { width: 65vw; height: 65vw; filter: blur(52px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-orb, .login-intro::before, .login-card, main > header,
+  .app-shell .content-grid, .section-menu-panel, .notifications-panel { animation: none; }
+  :is(button, a):active { scale: 1; }
+}

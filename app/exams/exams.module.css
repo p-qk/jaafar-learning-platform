@@ -441,3 +441,53 @@
     text-align: right;
   }
 }
+.revealResult {
+  background: var(--forest);
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 15px;
+  font-weight: 700;
+}
+.revealResult:hover { background: var(--forest-dark); }
+.resultDialog {
+  width: min(430px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--app-panel);
+  color: var(--ink);
+  padding: clamp(20px, 5vw, 36px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.resultDialog[open] { animation: platform-enter .28s ease-out; }
+.resultDialog::backdrop { background: #10292599; }
+.resultDialog > span { margin-inline: auto; }
+.resultDialog > p { color: var(--muted); white-space: pre-wrap; }
+.resultDialog form { margin-top: 20px; }
+.dialogScore { display: inline-block; color: var(--forest); font-size: 2rem; }
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  background: #d8a444;
+  animation: result-confetti 1.5s ease-out both;
+}
+.confetti i:nth-child(3n) { background: #44887a; }
+.confetti i:nth-child(3n + 1) { background: #b26089; }
+@keyframes result-confetti {
+  to { translate: 28px 310px; rotate: 320deg; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .resultDialog[open] { animation: none; }
+  .confetti { display: none; }
+}

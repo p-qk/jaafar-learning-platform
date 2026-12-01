@@ -60,7 +60,7 @@ async function authenticatedUser(request: Request) {
 
 async function sendQueued() {
   const { data: events, error: eventsError } = await admin.from("push_events")
-    .select("id, student_id, title, body, route, attempts")
+    .select("id, student_id, kind, title, body, route, attempts")
     .is("sent_at", null).lte("due_at", new Date().toISOString())
     .lt("attempts", 5).order("created_at").limit(20);
   if (eventsError) throw eventsError;
@@ -72,8 +72,11 @@ async function sendQueued() {
       .select("id, role, linked_student_id").eq("is_active", true);
     if (profilesError) throw profilesError;
     const recipients = (profiles ?? []).filter((profile) =>
-      profile.role === "admin" || profile.id === event.student_id
-      || (profile.role === "guardian" && profile.linked_student_id === event.student_id)
+      profile.id === event.student_id
+      || (event.kind !== "session_late" && (
+        profile.role === "admin"
+        || (profile.role === "guardian" && profile.linked_student_id === event.student_id)
+      ))
     ).map((profile) => profile.id);
     const { data: subscriptions, error: subscriptionsError } = recipients.length
       ? await admin.from("push_subscriptions").select("id, endpoint, p256dh, auth").in("user_id", recipients)

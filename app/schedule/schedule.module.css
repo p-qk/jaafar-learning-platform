@@ -419,3 +419,10 @@
     grid-template-columns: 1fr;
   }
 }
+.slotActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.slotActions a { text-decoration: none; }
+.todayCard:target { outline: 2px solid var(--forest); outline-offset: 2px; }
