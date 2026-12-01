@@ -1,4 +1,4 @@
-import { catHeight, catWidth, smoothStep, type CatPose } from "./shadow-cat";
+import { catGround, catWidth, smoothStep, stancePose, type CatPose } from "./shadow-cat";
 
 export type CurtainDirection = "down" | "left";
 type Point = { x: number; y: number };
@@ -14,7 +14,7 @@ export type CurtainFrame = {
   rope: readonly Point[];
 };
 
-export const curtainSeconds: Record<CurtainDirection, number> = { down: 2.25, left: 2.78 };
+export const curtainSeconds: Record<CurtainDirection, number> = { down: 2.54, left: 3.02 };
 
 export function curtainHem(edge: number, along: number, phase: number, flutter: number) {
   return edge + Math.sin(along / 47 + phase) * flutter * .32
@@ -86,22 +86,45 @@ class Rope {
   }
 }
 
+function reachAndPull(phase: number, side: 0 | 1, lean: number) {
+  const pose = stancePose();
+  const floor = pose.front[side];
+  const lift = smoothStep(.03, .21, phase);
+  const extension = smoothStep(.17, .36, phase);
+  const stroke = smoothStep(.41, .77, phase);
+  const settle = smoothStep(.79, .98, phase);
+
+  // Curl the wrist while lifting, extend it to touch, then fold the elbow during the pull.
+  const targetX = floor.x + 5 * lift + (144 - floor.x - 5) * extension - 24 * stroke;
+  const targetY = catGround - 23 * lift - 10 * extension + 6 * stroke;
+  const contact = smoothStep(.28, .36, phase) * (1 - smoothStep(.77, .86, phase));
+  pose.front[side] = {
+    x: targetX + (floor.x - targetX) * settle,
+    y: targetY + (catGround - targetY) * settle,
+    pitch: (-.85 * lift + 1.83 * extension - 1.12 * stroke) * (1 - settle),
+  };
+  pose.lean = lean;
+  pose.lift = 5 * lean;
+  return { pose, paw: pose.front[side], contact };
+}
+
 export function createCurtainMotion(direction: CurtainDirection, width: number, height: number) {
   const down = direction === "down";
   const actorWidth = clamp(width * .195, 112, 240);
   const scale = actorWidth / catWidth;
   const actorX = clamp(width * .055, 11, 84);
-  const actorY = height * .81 - catHeight * scale;
+  const actorY = height * .80 - catGround * scale;
   const firstEdge = down ? .105 * height : width + 23;
+  const nearSide = actorX + actorWidth + 27;
   const cloth = new Spring(firstEdge, 110, 16);
   const lean = new Spring(0, 190, 18);
   const rope = new Rope();
   let time = 0;
 
   return function advance(seconds: number): CurtainFrame {
-    const release = down ? 1.42 : 2.12;
+    const release = down ? 1.87 : 2.51;
     const targetTime = clamp(seconds, time, curtainSeconds[direction]);
-    let actor!: CurtainFrame["actor"];
+    let actor: CurtainFrame["actor"] = { x: actorX, y: actorY, scale, pose: stancePose(), opacity: 0 };
     let flutter = 0;
     let foldPhase = 0;
     let ropeOpacity = 0;
@@ -109,62 +132,52 @@ export function createCurtainMotion(direction: CurtainDirection, width: number, 
     do {
       const dt = Math.min(targetTime - time, 1 / 120);
       time += dt;
-      const cycle = clamp((time - .18) / (down ? .55 : .68), 0, 2.9999);
+      const cycleLength = down ? .91 : .85;
+      const pullCount = down ? 2 : 3;
+      const cycle = clamp((time - .08) / cycleLength, 0, pullCount - Number.EPSILON * 4);
       const strokeIndex = Math.floor(cycle);
       const phase = cycle - strokeIndex;
-      const pull = smoothStep(.25, .84, phase);
-      const handover = smoothStep(.83, .98, phase);
-      const bracing = smoothStep(.04, .27, time);
-      const lettingGo = smoothStep(release, release + .33, time);
-      lean.step((-.16 + pull * 1.15) * bracing * (1 - lettingGo), dt);
-      // Each completed stroke pays out another third of the track.
-      const travel = (strokeIndex + pull) / 3;
+      const pull = smoothStep(.41, .77, phase);
+      const load = smoothStep(.30, .68, phase) * (1 - smoothStep(.79, .97, phase));
+      const lettingGo = smoothStep(release, release + .24, time);
+      lean.step(load * 1.12 - .17 * smoothStep(.07, .20, phase) * (1 - smoothStep(.27, .41, phase)), dt);
+      const travel = (strokeIndex + pull) / pullCount;
       const edgeTarget = down
-        ? firstEdge + height * (.59 * travel + 1.59 * smoothStep(1.16, 2.15, time))
-        : firstEdge - (width + 65) * travel;
+        ? firstEdge + height * (.60 * travel + 1.59 * smoothStep(1.61, 2.43, time))
+        : firstEdge - (firstEdge - nearSide) * Math.min(1, (strokeIndex + pull) / 2)
+          - (nearSide + 42) * (strokeIndex === 2 ? pull : 0);
       cloth.step(edgeTarget, dt);
       flutter = 2 + 4 * lettingGo + Math.min(19, Math.abs(cloth.velocity) * .012);
       foldPhase = time * 4.3;
 
-      const armY = down ? 32 : 55;
-      const liftPaws = bracing * (1 - lettingGo);
-      const pullingPaw = { x: 147 - 37 * pull, y: 94 + (armY - 94) * liftPaws };
-      const reachingPaw = {
-        x: 110 + 37 * smoothStep(.21, .95, phase),
-        y: 94 + (armY - 94 - 13 * Math.sin(Math.PI * smoothStep(.12, .96, phase))) * liftPaws,
-      };
-      const holding = strokeIndex % 2 === 0 ? 0 : 1;
-      const pose: CatPose = {
-        lean: lean.position,
-        lift: 2.6 * lean.position,
-        tail: Math.sin(time * 5) * 4 + 6 * lean.position,
-        front: holding === 0 ? [pullingPaw, reachingPaw] : [reachingPaw, pullingPaw],
-        hind: [{ x: 48, y: 94 }, { x: 66, y: 94 }],
-      };
+      // One forepaw reaches while the other three keep their ground positions.
+      const { pose, paw, contact } = reachAndPull(phase, strokeIndex % 2 === 0 ? 0 : 1, lean.position);
+      pose.tail = Math.sin((time - .13) * 4) * 3.5 + 7 * lean.position;
       actor = {
-        x: actorX - 12 * lettingGo,
-        y: down
-          ? height * (.40 + .37 * travel + .29 * smoothStep(1.28, 1.99, time)) - actorWidth * .34
-          : actorY,
+        x: actorX,
+        y: actorY,
         scale,
         pose,
         opacity: smoothStep(0, .18, time) * (1 - smoothStep(release + .06, curtainSeconds[direction] - .04, time)),
       };
 
-      const paw = {
-        x: actor.x + (pullingPaw.x + (reachingPaw.x - pullingPaw.x) * handover) * scale,
-        y: actor.y + (pullingPaw.y + (reachingPaw.y - pullingPaw.y) * handover) * scale,
+      const grip = {
+        x: actor.x + (paw.x + 2) * scale,
+        y: actor.y + paw.y * scale,
       };
-      const along = down ? clamp(paw.x + 12, 0, width) : paw.y - 11 * scale;
+      const along = down ? actor.x + 157 * scale : actor.y + 61 * scale;
       const attachment = curtainHem(cloth.position, along, foldPhase, flutter);
       const hem = down ? { x: along, y: attachment } : { x: attachment, y: along };
-      const separation = down ? paw.y - hem.y : hem.x - paw.x;
-      const releaseNearEdge = Math.max(lettingGo, 1 - smoothStep(1, 30, separation));
+      // Between tugs the end sags near the reach point. It never snaps between paws.
+      const idle = { x: actor.x + 149 * scale, y: actor.y + 70 * scale };
+      const end = { x: idle.x + (grip.x - idle.x) * contact, y: idle.y + (grip.y - idle.y) * contact };
+      const separation = down ? end.y - hem.y : hem.x - end.x;
+      const releaseNearEdge = Math.max(lettingGo, 1 - smoothStep(-4, 16, separation));
       const looseEnd = {
-        x: paw.x + ((down ? hem.x - 17 : hem.x - 26) - paw.x) * releaseNearEdge,
-        y: paw.y + ((down ? hem.y + 53 : hem.y + 22) - paw.y) * releaseNearEdge,
+        x: end.x + ((down ? hem.x - 17 : hem.x - 26) - end.x) * releaseNearEdge,
+        y: end.y + ((down ? hem.y + 53 : hem.y + 22) - end.y) * releaseNearEdge,
       };
-      rope.step(dt, hem, looseEnd, bracing * (1 - releaseNearEdge));
+      rope.step(dt, hem, looseEnd, contact * (1 - releaseNearEdge));
       ropeOpacity = smoothStep(.04, .22, time) * (1 - releaseNearEdge);
     } while (time < targetTime);
 

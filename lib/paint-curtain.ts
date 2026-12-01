@@ -108,6 +108,15 @@ export function paintCurtain(
   glow.addColorStop(1, "#f6dca300");
   context.fillStyle = glow;
   context.fillRect(-20, -55, 209, 210);
+  context.save();
+  context.translate(79, 99);
+  context.scale(65, 4);
+  const footprintShadow = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+  footprintShadow.addColorStop(0, "#07130f75");
+  footprintShadow.addColorStop(1, "#07130f00");
+  context.fillStyle = footprintShadow;
+  context.fillRect(-1, -1, 2, 2);
+  context.restore();
   paintShadowCat(context, actor.pose, "#0c1717");
   context.restore();
 }

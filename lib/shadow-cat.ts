@@ -1,73 +1,103 @@
 export type CatPoint = { x: number; y: number };
+type Paw = CatPoint & { pitch: number };
 export type CatPose = {
   lean: number;
   lift: number;
   tail: number;
-  front: [CatPoint, CatPoint];
-  hind: [CatPoint, CatPoint];
+  front: [Paw, Paw];
+  hind: [Paw, Paw];
 };
 
 export const catWidth = 160;
 export const catHeight = 102;
+export const catStride = 44;
+export const catGround = 96;
+const stanceFraction = .72;
 
 export function smoothStep(start: number, end: number, time: number) {
   const fraction = Math.max(0, Math.min(1, (time - start) / (end - start)));
   return fraction * fraction * (3 - 2 * fraction);
 }
 
-function walkFoot(time: number, offset: number, center: number): CatPoint {
-  const phase = (time + offset) % 1;
-  if (phase < .69) return { x: center + 15 - phase / .69 * 30, y: 94 };
-  const swing = (phase - .69) / .31;
-  return { x: center - 15 + 30 * smoothStep(0, 1, swing), y: 94 - 12 * Math.sin(swing * Math.PI) };
+function walkFoot(time: number, touchdown: number, center: number, lift: number): Paw {
+  const phase = time - touchdown - Math.floor(time - touchdown);
+  // Shoulder-relative X cancels the root velocity through the entire support phase.
+  const rest = center + catStride * stanceFraction / 2 - catStride * phase;
+  if (phase <= stanceFraction) return { x: rest, y: catGround, pitch: 0 };
+  const swing = (phase - stanceFraction) / (1 - stanceFraction);
+  const arc = Math.sin(Math.PI * swing);
+  return {
+    x: rest + catStride * smoothStep(0, 1, swing),
+    y: catGround - lift * arc ** 2,
+    pitch: -.57 * Math.sin(2 * Math.PI * swing) * arc,
+  };
 }
 
 export function walkPose(cycle: number): CatPose {
   return {
     lean: 0,
-    lift: Math.sin(cycle * 4 * Math.PI) * 1.5,
-    tail: Math.sin(cycle * 2 * Math.PI) * 5,
-    // A hind paw lands before the forepaw on the same side.
-    front: [walkFoot(cycle, .84, 107), walkFoot(cycle, .34, 110)],
-    hind: [walkFoot(cycle, 0, 55), walkFoot(cycle, .50, 57)],
+    lift: -Math.sin(cycle * 4 * Math.PI) * 1.6,
+    tail: Math.sin((cycle - .13) * 2 * Math.PI) * 5.5,
+    // Near hind → near fore → far hind → far fore, with overlapping support.
+    front: [walkFoot(cycle, .19, 106, 11), walkFoot(cycle, .69, 109, 11)],
+    hind: [walkFoot(cycle, 0, 52, 9), walkFoot(cycle, .50, 56, 9)],
   };
 }
 
-function drawLeg(ctx: CanvasRenderingContext2D, shoulder: CatPoint, foot: CatPoint, bend: number, width: number) {
-  const dx = foot.x - shoulder.x;
-  const dy = foot.y - shoulder.y;
-  const length = Math.max(1, Math.hypot(dx, dy));
-  // Equal-length upper and lower segments meet at the elbow or hock.
-  const kneeDepth = Math.sqrt(Math.max(0, 28 ** 2 - (length / 2) ** 2)) * bend;
-  const joint = {
-    x: shoulder.x + dx / 2 - dy / length * kneeDepth,
-    y: shoulder.y + dy / 2 + dx / length * kneeDepth,
+export function stancePose(): CatPose {
+  return {
+    lean: 0, lift: 0, tail: 0,
+    front: [{ x: 103, y: catGround, pitch: 0 }, { x: 112, y: catGround, pitch: 0 }],
+    hind: [{ x: 46, y: catGround, pitch: 0 }, { x: 61, y: catGround, pitch: 0 }],
   };
+}
+
+function jointBetween(root: CatPoint, tip: CatPoint, upper: number, lower: number, side: number): CatPoint {
+  const dx = tip.x - root.x;
+  const dy = tip.y - root.y;
+  const distance = Math.max(.001, Math.hypot(dx, dy));
+  const reach = Math.min(upper + lower - .001, Math.max(Math.abs(upper - lower) + .001, distance));
+  const along = (upper * upper + reach * reach - lower * lower) / (2 * reach);
+  const depth = Math.sqrt(Math.max(0, upper * upper - along * along)) * side;
+  return { x: root.x + (along * dx - depth * dy) / distance, y: root.y + (along * dy + depth * dx) / distance };
+}
+
+function drawLeg(ctx: CanvasRenderingContext2D, root: CatPoint, paw: Paw, hind: boolean, width: number) {
+  const distalLength = hind ? 12 : 6;
+  const restAngle = hind ? .49 : .13;
+  const angle = restAngle + paw.pitch;
+  const end = {
+    x: paw.x - distalLength * Math.sin(angle),
+    y: paw.y - distalLength * Math.cos(angle),
+  };
+  const joint = jointBetween(root, end, hind ? 22 : 19, hind ? 23 : 27, hind ? -1 : 1);
+
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.lineWidth = width + 3;
+  ctx.lineWidth = width + (hind ? 5 : 1);
   ctx.beginPath();
-  ctx.moveTo(shoulder.x, shoulder.y);
+  ctx.moveTo(root.x, root.y);
   ctx.lineTo(joint.x, joint.y);
   ctx.stroke();
-  ctx.lineWidth = width - 2;
+  ctx.lineWidth = width - 3;
   ctx.beginPath();
   ctx.moveTo(joint.x, joint.y);
-  ctx.lineTo(foot.x, foot.y);
+  ctx.lineTo(end.x, end.y);
+  ctx.lineTo(paw.x, paw.y);
   ctx.stroke();
   ctx.beginPath();
-  ctx.ellipse(foot.x + 1.7, foot.y, 6.7, 4.1, 0, 0, Math.PI * 2);
+  ctx.ellipse(paw.x + 1.9, paw.y, 6, 3.2, paw.pitch, 0, Math.PI * 2);
   ctx.fill();
 }
 
 export function paintShadowCat(ctx: CanvasRenderingContext2D, pose: CatPose, color: string) {
-  const hip = { x: 54 - pose.lean * 3, y: 60 + pose.lift };
-  const shoulder = { x: 107 - pose.lean * 8, y: 53 + pose.lift - pose.lean * 4 };
+  const hip = { x: 53 - pose.lean * 5, y: 57 + pose.lift };
+  const shoulder = { x: 105 - pose.lean * 8, y: 54 + pose.lift + pose.lean * 3 };
   ctx.save();
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
-  drawLeg(ctx, { x: shoulder.x - 3, y: shoulder.y + 2 }, pose.front[1], 1, 8);
-  drawLeg(ctx, { x: hip.x + 1, y: hip.y + 1 }, pose.hind[1], -1, 9);
+  drawLeg(ctx, { x: shoulder.x - 1, y: shoulder.y + 3 }, pose.front[1], false, 6.5);
+  drawLeg(ctx, { x: hip.x + 3, y: hip.y + 2 }, pose.hind[1], true, 7.5);
 
   ctx.lineWidth = 7;
   ctx.lineCap = "round";
@@ -87,8 +117,8 @@ export function paintShadowCat(ctx: CanvasRenderingContext2D, pose: CatPose, col
   ctx.fill();
 
   ctx.save();
-  ctx.translate(shoulder.x + 23, shoulder.y - 19);
-  ctx.rotate(-pose.lean * .09);
+  ctx.translate(shoulder.x + 22, shoulder.y - 19);
+  ctx.rotate(pose.lean * .12 - pose.lift * .018);
   ctx.beginPath();
   ctx.moveTo(-16, 12);
   ctx.quadraticCurveTo(-23, 1, -17, -8);
@@ -107,7 +137,7 @@ export function paintShadowCat(ctx: CanvasRenderingContext2D, pose: CatPose, col
   ctx.fill();
   ctx.restore();
 
-  drawLeg(ctx, hip, pose.hind[0], -1, 12);
-  drawLeg(ctx, shoulder, pose.front[0], 1, 10);
+  drawLeg(ctx, hip, pose.hind[0], true, 9.5);
+  drawLeg(ctx, shoulder, pose.front[0], false, 8.5);
   ctx.restore();
 }

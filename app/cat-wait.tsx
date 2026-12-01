@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { catHeight, catWidth, paintShadowCat, walkPose } from "../lib/shadow-cat";
+import { catHeight, catStride, catWidth, paintShadowCat, stancePose, walkPose } from "../lib/shadow-cat";
 
 export default function CatWait({ compact = false }: { compact?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -18,10 +18,10 @@ export default function CatWait({ compact = false }: { compact?: boolean }) {
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const scale = height * .84 / catHeight;
-    const travel = width - catWidth * scale - 2;
-    const cyclesPerSecond = 1.37;
-    const walkTime = travel / (30 / .69 * scale * cyclesPerSecond);
-    const legTime = walkTime + .26;
+    const silhouette = catWidth * scale;
+    const rest = (width - silhouette) / 2;
+    const travel = width + silhouette + 4;
+    const walkTime = travel / (catStride * scale * 1.65);
     const started = performance.now();
     const staticMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const color = getComputedStyle(screen).color;
@@ -29,15 +29,14 @@ export default function CatWait({ compact = false }: { compact?: boolean }) {
 
     const draw = (time: number) => {
       const elapsed = Math.max(0, (time - started) / 1000);
-      const direction = Math.floor(elapsed / legTime) % 2 === 0 ? 1 : -1;
-      const leg = Math.min(elapsed % legTime, walkTime);
-      const distance = travel * leg / walkTime;
-      const left = direction === 1 ? distance : travel - distance;
+      // Restart off the left edge, after the whole cat has walked off the right.
+      const distance = travel * (elapsed % walkTime) / walkTime;
+      const left = distance - silhouette - 2;
       context.clearRect(0, 0, width, height);
       context.save();
-      context.translate(staticMotion.matches ? travel / 2 : left + (direction === -1 ? catWidth * scale : 0), height * .08);
-      context.scale((staticMotion.matches ? 1 : direction) * scale, scale);
-      paintShadowCat(context, walkPose(staticMotion.matches ? 0 : leg * cyclesPerSecond), color);
+      context.translate(staticMotion.matches ? rest : left, height * .08);
+      context.scale(scale, scale);
+      paintShadowCat(context, staticMotion.matches ? stancePose() : walkPose(distance / (catStride * scale)), color);
       context.restore();
       if (!staticMotion.matches) frame = requestAnimationFrame(draw);
     };
