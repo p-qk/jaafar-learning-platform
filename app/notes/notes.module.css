@@ -4,7 +4,7 @@
   color: #17231f;
   background:
     radial-gradient(circle at top right, #e3f0e8 0, transparent 32%),
-    #f5f7f3;
+    var(--accent-subtle);
 }
 
 .header {
@@ -31,7 +31,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #376c5d;
+  color: var(--forest-dark);
   font-weight: 700;
   text-decoration: none;
 }
@@ -40,7 +40,7 @@
   padding: 10px 16px;
   border: 1px solid #d7e0db;
   border-radius: 999px;
-  color: #376c5d;
+  color: var(--forest-dark);
   background: white;
   font-weight: 700;
 }
@@ -75,7 +75,7 @@
   place-items: center;
   border-radius: 14px;
   color: white;
-  background: #376c5d;
+  background: var(--forest-dark);
 }
 
 .formHeading h2,
@@ -131,7 +131,7 @@
   border: 0;
   border-radius: 12px;
   color: white;
-  background: #376c5d;
+  background: var(--forest-dark);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -157,7 +157,7 @@
   display: grid;
   place-items: center;
   border-radius: 12px;
-  color: #376c5d;
+  color: var(--forest-dark);
   background: #eaf2ed;
 }
 
@@ -189,7 +189,7 @@
 }
 
 .sharedIcon {
-  color: #376c5d;
+  color: var(--forest-dark);
   background: #e7f1eb;
 }
 
@@ -289,8 +289,8 @@
   place-content: center;
   justify-items: center;
   gap: 12px;
-  color: #376c5d;
-  background: #f5f7f3;
+  color: var(--forest-dark);
+  background: var(--accent-subtle);
 }
 
 .spin {

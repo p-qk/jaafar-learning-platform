@@ -4,7 +4,7 @@
   color: #17231f;
   background:
     radial-gradient(circle at top right, #e1efe7 0, transparent 32%),
-    #f5f7f3;
+    var(--accent-subtle);
 }
 
 .header {
@@ -31,7 +31,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #376c5d;
+  color: var(--forest-dark);
   font-weight: 700;
   text-decoration: none;
 }
@@ -40,7 +40,7 @@
   padding: 10px 16px;
   border: 1px solid #d7e0db;
   border-radius: 999px;
-  color: #376c5d;
+  color: var(--forest-dark);
   background: white;
   font-weight: 700;
 }
@@ -88,7 +88,7 @@
   display: grid;
   place-items: center;
   border-radius: 12px;
-  color: #376c5d;
+  color: var(--forest-dark);
   background: #e8f1ec;
 }
 
@@ -99,7 +99,7 @@
   place-items: center;
   border-radius: 14px;
   color: white;
-  background: #376c5d;
+  background: var(--forest-dark);
 }
 
 .todayList {
@@ -124,7 +124,7 @@
   gap: 4px;
   padding: 14px;
   border-radius: 14px;
-  color: #376c5d;
+  color: var(--forest-dark);
   background: #eaf3ee;
 }
 
@@ -187,7 +187,7 @@
 
 .editButton {
   border: 1px solid #cadbd2;
-  color: #376c5d;
+  color: var(--forest-dark);
   background: white;
 }
 
@@ -242,7 +242,7 @@
 .saveButton {
   border: 0;
   color: white;
-  background: #376c5d;
+  background: var(--forest-dark);
 }
 
 .saveButton:disabled {
@@ -261,7 +261,7 @@
 }
 
 .sectionHeading > svg {
-  color: #376c5d;
+  color: var(--forest-dark);
 }
 
 .weekGrid {
@@ -298,7 +298,7 @@
   padding: 4px 9px;
   border-radius: 999px;
   color: white;
-  background: #376c5d;
+  background: var(--forest-dark);
   font-size: 12px;
 }
 
@@ -321,7 +321,7 @@
 }
 
 .weekSession span {
-  color: #376c5d;
+  color: var(--forest-dark);
   font-size: 13px;
   font-weight: 700;
 }
@@ -361,8 +361,8 @@
   place-content: center;
   justify-items: center;
   gap: 12px;
-  color: #376c5d;
-  background: #f5f7f3;
+  color: var(--forest-dark);
+  background: var(--accent-subtle);
 }
 
 .spin {

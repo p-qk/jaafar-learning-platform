@@ -5,3 +5,6 @@ verify_jwt = true
 
 [functions.family-push]
 verify_jwt = true
+
+[functions.account-settings]
+verify_jwt = true

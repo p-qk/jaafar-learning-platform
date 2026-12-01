@@ -1,8 +1,8 @@
 .page {
   min-height: 100vh;
   padding: 35px clamp(16px, 5vw, 70px) 70px;
-  background: #f5f6f1;
-  color: #17322d;
+  background: var(--app-bg);
+  color: var(--ink);
 }
 
 .header {
@@ -19,7 +19,7 @@
   align-items: center;
   gap: 7px;
   margin-bottom: 18px;
-  color: #1f5b4e;
+  color: var(--forest);
   text-decoration: none;
   font-size: 13px;
   font-weight: 700;
@@ -32,7 +32,7 @@
 
 .header p {
   margin: 0;
-  color: #6e7f79;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -52,7 +52,7 @@
   padding: clamp(22px, 4vw, 38px);
   border: 1px solid #e1e5dd;
   border-radius: 25px;
-  background: #fffefa;
+  background: var(--app-panel);
   box-shadow: 0 14px 45px rgba(23, 50, 45, 0.05);
 }
 
@@ -73,8 +73,8 @@
   border-radius: 15px;
   display: grid;
   place-items: center;
-  background: #e1ece5;
-  color: #1f5b4e;
+  background: var(--accent-soft);
+  color: var(--forest);
 }
 
 .liveHeading div {
@@ -82,7 +82,7 @@
 }
 
 .liveHeading small {
-  color: #71817c;
+  color: var(--muted);
   font-size: 10px;
 }
 
@@ -123,7 +123,7 @@
 .timer {
   margin: 30px 0 13px;
   direction: ltr;
-  color: #1f5b4e;
+  color: var(--forest);
   font-family: Consolas, monospace;
   font-size: clamp(46px, 9vw, 82px);
   font-weight: 800;
@@ -169,7 +169,7 @@
 }
 
 .startButton {
-  background: #1f5b4e;
+  background: var(--forest);
 }
 
 .stopButton:disabled,
@@ -225,7 +225,7 @@
 .guardianMessage {
   margin: 32px auto 5px;
   max-width: 440px;
-  color: #71817c;
+  color: var(--muted);
   line-height: 1.8;
   font-size: 13px;
 }
@@ -251,15 +251,15 @@
   width: 100%;
   min-height: 48px;
   padding: 0 12px;
-  border: 1px solid #dce1d9;
+  border: 1px solid var(--line);
   border-radius: 12px;
   outline: none;
   background: white;
-  color: #17322d;
+  color: var(--ink);
 }
 
 .startForm select:focus {
-  border-color: #1f5b4e;
+  border-color: var(--forest);
   box-shadow: 0 0 0 3px rgba(31, 91, 78, 0.1);
 }
 
@@ -282,7 +282,7 @@
 
 .sectionTitle p {
   margin: 0;
-  color: #71817c;
+  color: var(--muted);
   font-size: 10px;
 }
 
@@ -290,7 +290,7 @@
   padding: 6px 10px;
   border-radius: 99px;
   background: #e5ede8;
-  color: #1f5b4e;
+  color: var(--forest);
   font-size: 10px;
   font-weight: 700;
 }
@@ -338,7 +338,7 @@
 }
 
 .sessionInfo small {
-  color: #71817c;
+  color: var(--muted);
   font-size: 10px;
 }
 
@@ -358,7 +358,7 @@
 
 .sessionTime strong {
   font-family: Consolas, monospace;
-  color: #1f5b4e;
+  color: var(--forest);
   font-size: 14px;
 }
 
@@ -392,8 +392,8 @@
   justify-content: center;
   flex-direction: column;
   gap: 15px;
-  background: #f5f6f1;
-  color: #1f5b4e;
+  background: var(--app-bg);
+  color: var(--forest);
 }
 
 .spin {

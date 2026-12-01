@@ -44,6 +44,16 @@ async function pushRequest(action: string, extra: Record<string, unknown>) {
   return result;
 }
 
+export async function phoneNotificationsEnabled(userId: string) {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return false;
+  if (Notification.permission !== "granted" || localStorage.getItem(ownerKey) !== userId) return false;
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.getSubscription();
+  if (!subscription) return false;
+  const status = await pushRequest("status", { endpoint: subscription.endpoint });
+  return Boolean(status.registered);
+}
+
 export async function removePhoneSubscription() {
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
   const registration = await navigator.serviceWorker.ready;
@@ -52,6 +62,20 @@ export async function removePhoneSubscription() {
   try { await pushRequest("unsubscribe", { endpoint: subscription.endpoint }); }
   finally {
     await subscription.unsubscribe();
+    localStorage.removeItem(ownerKey);
+  }
+}
+
+export async function detachForeignPhoneSubscription(userId: string) {
+  const owner = localStorage.getItem(ownerKey);
+  if (!owner || owner === userId) return;
+  try {
+    if ("serviceWorker" in navigator && "PushManager" in window) {
+      const registration = await navigator.serviceWorker.getRegistration();
+      const subscription = await registration?.pushManager.getSubscription();
+      await subscription?.unsubscribe();
+    }
+  } finally {
     localStorage.removeItem(ownerKey);
   }
 }
@@ -67,16 +91,8 @@ export default function PhoneNotifications({ userId, isAdmin }: { userId: string
       setSupported(false);
       return;
     }
-    navigator.serviceWorker.ready.then((registration) => registration.pushManager.getSubscription())
-      .then(async (subscription) => {
-        if (!subscription || Notification.permission !== "granted" || localStorage.getItem(ownerKey) !== userId) {
-          setEnabled(false);
-          return;
-        }
-        const status = await pushRequest("status", { endpoint: subscription.endpoint });
-        setEnabled(Boolean(status.registered));
-      })
-      .catch(() => setSupported(false));
+    phoneNotificationsEnabled(userId).then(setEnabled)
+      .catch(() => { setEnabled(false); setMessage("تعذر التحقق من حالة الإشعارات الآن."); });
   }, [userId]);
 
   async function enable() {

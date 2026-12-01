@@ -3,20 +3,22 @@
 import {
   Bell, BookOpen, CalendarDays, CheckCircle2, ChevronLeft, ClipboardCheck,
   Clock3, GraduationCap, LogOut, Menu, MessageSquareText, Play, ShieldCheck,
-  Sparkles, Users, X,
+  Settings2, Sparkles, Users, X,
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 import { getStudentContext, selectStudent, StudentProfile } from "../lib/student-context";
-import PhoneNotifications, { removePhoneSubscription } from "./phone-notifications";
+import { detachForeignPhoneSubscription, removePhoneSubscription } from "./phone-notifications";
+import NotificationNudge from "./notification-nudge";
+import { applyTheme, ThemeId } from "../lib/theme";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 const INTERNAL_DOMAIN = "jaafar-learning.local";
 const STORAGE_KEY = "jaafar-learning-session";
 
-type Profile = { id: string; login_id: string; full_name: string; role: "student" | "guardian" | "admin"; relationship: "self" | "brother" | "father" | "mother" | "sister"; linked_student_id: string | null; is_active: boolean };
+type Profile = { id: string; login_id: string; full_name: string; role: "student" | "guardian" | "admin"; relationship: "self" | "brother" | "father" | "mother" | "sister"; linked_student_id: string | null; is_active: boolean; theme: ThemeId };
 type StoredSession = { accessToken: string; refreshToken: string; userId: string };
 type Subject = { id: string; name: string; color: string };
 type Chapter = { id: string; subject_id: string; title: string };
@@ -47,7 +49,7 @@ function formatDuration(seconds: number) {
 }
 
 async function loadProfile(accessToken: string, userId: string): Promise<Profile> {
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/profiles?select=id,login_id,full_name,role,relationship,linked_student_id,is_active&id=eq.${encodeURIComponent(userId)}&limit=1`, {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/profiles?select=id,login_id,full_name,role,relationship,linked_student_id,is_active,theme&id=eq.${encodeURIComponent(userId)}&limit=1`, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) throw new Error("PROFILE_REQUEST_FAILED");
@@ -83,6 +85,8 @@ function LoginScreen({ onLogin }: { onLogin: (profile: Profile) => void }) {
       const data = await response.json();
       const session: StoredSession = { accessToken: data.access_token, refreshToken: data.refresh_token, userId: data.user.id };
       const nextProfile = await loadProfile(session.accessToken, session.userId);
+      await detachForeignPhoneSubscription(nextProfile.id);
+      applyTheme(nextProfile.theme);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
       onLogin(nextProfile);
     } catch (error) { setError(error instanceof Error && error.message === "ACCOUNT_DISABLED" ? "هذا الحساب معطّل. تواصل مع مدير المنصة." : "المعرّف أو رمز PIN غير صحيح. حاول مرة أخرى."); }
@@ -174,6 +178,7 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
   const navItems = [
     ["الرئيسية", Sparkles, "/"], ["المواد والفصول", BookOpen, "/subjects"], ["جلسات الدراسة", Clock3, "/sessions"],
     ["الجدول الدراسي", CalendarDays, "/schedule"], ["الاختبارات", ClipboardCheck, "/exams"], ["الملاحظات", MessageSquareText, "/notes"],
+    ["الإعدادات", Settings2, "/settings"],
     ...(profile.role === "admin" ? [["إدارة الحسابات", Users, "/accounts"]] : []),
   ] as [string, typeof Sparkles, string][];
   const dateLabel = new Intl.DateTimeFormat("ar-IQ", { weekday: "long", day: "numeric", month: "long" }).format(now);
@@ -184,7 +189,7 @@ function Dashboard({ profile, onLogout }: { profile: Profile; onLogout: () => vo
     <section className="main-area"><header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)}><Menu /></button><div><p>{dateLabel}</p><h1>أهلًا، {profile.full_name.split(" ")[0]} 👋</h1>{profile.role === "admin" && <label>متابعة التلميذ: <select value={studentId} onChange={(event) => selectStudent(event.target.value)}>{students.map((student) => <option key={student.id} value={student.id}>{student.full_name}</option>)}</select></label>}</div><div className="notifications-wrap"><button className="notification-button" onClick={() => setNotificationsOpen((value) => !value)}><Bell />{notifications.length > 0 && <span />}</button>{notificationsOpen && <div className="notifications-panel"><strong>الإشعارات</strong>{notifications.length === 0 ? <p>لا توجد إشعارات جديدة.</p> : notifications.map((item) => <button key={item.id} onClick={() => router.push(item.route)}>{item.text}<ChevronLeft size={15} /></button>)}</div>}</div></header>
       <div className="content-grid">
         <section className="hero-card"><div><span className="hero-kicker">{activeSession?.paused_at ? "الجلسة متوقفة مؤقتًا" : activeSession ? "جلسة جارية الآن" : nextExam ? "الاختبار القادم" : `متابعة ${studentName} اليوم`}</span><h2>{activeSession ? `${subjectById.get(activeSession.subject_id ?? "")?.name ?? "جلسة دراسة"} — ${formatDuration(elapsed)}` : nextExam ? nextExam.title : "لا توجد اختبارات قريبة"}</h2><p>{activeSession ? activeSession.paused_at ? `سبب التوقف: ${activeSession.pause_reason ?? "غير مذكور"}` : chapterById.get(activeSession.chapter_id ?? "")?.title : nextExam ? `${subjectById.get(nextExam.subject_id)?.name ?? ""} • ${new Intl.DateTimeFormat("ar-IQ", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(nextExam.scheduled_at))}` : "يمكن بدء جلسة جديدة أو متابعة الجدول والمواد."}</p><button onClick={() => router.push(activeSession ? "/sessions" : nextExam ? "/exams" : "/sessions")}><Play size={18} fill="currentColor" />{activeSession ? activeSession.paused_at ? "إدارة الجلسة المتوقفة" : "عرض الجلسة المباشرة" : nextExam ? "عرض الاختبارات" : "بدء جلسة الدراسة"}</button></div><div className="hero-visual"><span className="book book-one" /><span className="book book-two" /><span className="hero-clock"><Clock3 /></span></div></section>
-        <PhoneNotifications userId={profile.id} isAdmin={profile.role === "admin"} />
+        <NotificationNudge userId={profile.id} />
         <section className="stats-row"><article><span className="stat-icon green"><CheckCircle2 /></span><div><strong>{passedCount}</strong><small>فصول مكتملة</small></div></article><article><span className="stat-icon gold"><Clock3 /></span><div><strong>{formatDuration(studiedSeconds)}</strong><small>دراسة آخر 7 أيام</small></div></article><article><span className="stat-icon blue"><ClipboardCheck /></span><div><strong>{exams.length}</strong><small>اختبارات قادمة</small></div></article></section>
         <section className="panel schedule-panel"><div className="panel-heading"><div><span className="section-icon"><CalendarDays /></span><div><h3>جدول اليوم</h3><p>{dayNames[now.getDay()]}</p></div></div><button onClick={() => router.push("/schedule")}>عرض الجدول كاملًا</button></div><div className="timeline">{schedule.length === 0 ? <p className="panel-empty">لا توجد جلسات اليوم.</p> : schedule.map((item) => { const change = changeBySchedule.get(item.id); return <article className="timeline-item" key={item.id}><span className="timeline-dot study" /><div className="timeline-copy"><strong>{item.title}</strong>{change && <small>تم تغيير الموعد</small>}</div><time>{formatTime(change?.new_start_time ?? item.start_time)} - {formatTime(change?.new_end_time ?? item.end_time)}</time></article>; })}</div></section>
         <section className="panel notes-panel"><div className="panel-heading"><div><span className="section-icon lavender"><MessageSquareText /></span><div><h3>آخر الملاحظات</h3><p>من العائلة</p></div></div><button onClick={() => router.push("/notes")}>كل الملاحظات</button></div>{notes.length === 0 ? <div className="empty-state"><span><MessageSquareText /></span><h4>لا توجد ملاحظات بعد</h4><button onClick={() => router.push("/notes")}>إضافة ملاحظة</button></div> : <div className="dashboard-notes">{notes.slice(0, 3).map((note) => <button key={note.id} onClick={() => router.push("/notes")}><strong>{profileById.get(note.author_id)?.full_name ?? "العائلة"}</strong><p>{note.content}</p></button>)}</div>}</section>
@@ -202,10 +207,10 @@ export default function Home() {
     if ("serviceWorker" in navigator) navigator.serviceWorker.register(`${basePath}/sw.js`).catch(() => undefined);
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return setBooting(false);
-    try { const session = JSON.parse(raw) as StoredSession; loadProfile(session.accessToken, session.userId).then(setProfile).catch(() => localStorage.removeItem(STORAGE_KEY)).finally(() => setBooting(false)); }
+    try { const session = JSON.parse(raw) as StoredSession; loadProfile(session.accessToken, session.userId).then((nextProfile) => { applyTheme(nextProfile.theme); setProfile(nextProfile); }).catch(() => localStorage.removeItem(STORAGE_KEY)).finally(() => setBooting(false)); }
     catch { localStorage.removeItem(STORAGE_KEY); setBooting(false); }
   }, []);
-  async function logout() { try { await removePhoneSubscription(); } catch { /* Browser subscription is removed locally when possible. */ } await supabase.auth.signOut().catch(() => undefined); localStorage.removeItem(STORAGE_KEY); setProfile(null); }
+  async function logout() { try { await removePhoneSubscription(); } catch { /* Browser subscription is removed locally when possible. */ } await supabase.auth.signOut().catch(() => undefined); localStorage.removeItem(STORAGE_KEY); applyTheme("forest"); setProfile(null); }
   if (booting) return <main className="boot-screen" dir="rtl"><BrandMark /><span className="spinner dark" /></main>;
   if (!profile) return <LoginScreen onLogin={setProfile} />;
   return <Dashboard profile={profile} onLogout={logout} />;

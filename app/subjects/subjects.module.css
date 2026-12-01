@@ -1,8 +1,8 @@
 .page {
   min-height: 100vh;
   padding: 35px clamp(16px, 5vw, 70px) 70px;
-  background: #f5f6f1;
-  color: #17322d;
+  background: var(--app-bg);
+  color: var(--ink);
 }
 
 .header {
@@ -18,7 +18,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #1f5b4e;
+  color: var(--forest);
   text-decoration: none;
   font-size: 13px;
   font-weight: 700;
@@ -32,7 +32,7 @@
 
 .header p {
   margin: 0;
-  color: #6e7f79;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -41,7 +41,7 @@
   padding: 0 17px;
   border: 0;
   border-radius: 13px;
-  background: #1f5b4e;
+  background: var(--forest);
   color: white;
   display: flex;
   align-items: center;
@@ -61,7 +61,7 @@
   padding: 23px;
   border: 1px solid #e2e5dd;
   border-radius: 22px;
-  background: #fffefa;
+  background: var(--app-panel);
   box-shadow: 0 10px 35px rgba(23, 50, 45, 0.04);
 }
 
@@ -100,7 +100,7 @@
 
 .subjectName p {
   margin: 0;
-  color: #71817c;
+  color: var(--muted);
   font-size: 10px;
 }
 
@@ -137,14 +137,14 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #d4ad5c, #1f5b4e);
+  background: linear-gradient(90deg, #d4ad5c, var(--forest));
   transition: width 0.3s ease;
 }
 
 .percentage {
   display: block;
   margin-top: 6px;
-  color: #71817c;
+  color: var(--muted);
   direction: ltr;
   text-align: right;
 }
@@ -178,7 +178,7 @@
   display: grid;
   place-items: center;
   background: #e5ede5;
-  color: #1f5b4e;
+  color: var(--forest);
   font-size: 11px;
   font-weight: 800;
 }
@@ -229,7 +229,7 @@
 
 .chapterActions .readyButton {
   padding: 0 10px;
-  color: #1f5b4e;
+  color: var(--forest);
   background: #e4eee8;
   font-size: 9px;
   font-weight: 700;
@@ -265,7 +265,7 @@
   border: 1px dashed #aebcb6;
   border-radius: 12px;
   background: transparent;
-  color: #1f5b4e;
+  color: var(--forest);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -297,7 +297,7 @@
 }
 
 .completionBox small {
-  color: #6e7f79;
+  color: var(--muted);
   font-size: 9px;
 }
 
@@ -307,7 +307,7 @@
   border: 0;
   border-radius: 10px;
   color: white;
-  background: #1f5b4e;
+  background: var(--forest);
   font-size: 9px;
   font-weight: 700;
 }
@@ -336,8 +336,8 @@
   justify-content: center;
   flex-direction: column;
   gap: 15px;
-  background: #f5f6f1;
-  color: #1f5b4e;
+  background: var(--app-bg);
+  color: var(--forest);
 }
 
 .spin {
