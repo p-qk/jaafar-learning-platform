@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createCurtainMotion, curtainSeconds, type CurtainDirection } from "../lib/curtain-motion";
 import { paintCurtain } from "../lib/paint-curtain";
+import { walkingCatSprite } from "../lib/walking-cat";
 
 export const loginCurtainEvent = "platform:login";
 const sections = new Set(["/", "/subjects", "/sessions", "/schedule", "/exams", "/notes", "/settings", "/accounts"]);
@@ -39,6 +40,8 @@ function CurtainScene({ scene, onFinish }: { scene: Scene; onFinish: (id: number
       seam: theme.getPropertyValue("--warm-accent").trim() || "#e2cd99",
     };
     const advance = createCurtainMotion(scene.direction, width, height);
+    const cat = new Image();
+    cat.src = walkingCatSprite;
     const startedAt = performance.now();
     const duration = curtainSeconds[scene.direction];
     let animation = 0;
@@ -51,7 +54,7 @@ function CurtainScene({ scene, onFinish }: { scene: Scene; onFinish: (id: number
         return;
       }
       const frame = advance(elapsed);
-      paintCurtain(context, width, height, scene.direction, frame, palette);
+      paintCurtain(context, width, height, scene.direction, frame, palette, cat);
       animation = window.requestAnimationFrame(draw);
     };
 

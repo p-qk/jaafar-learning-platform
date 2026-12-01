@@ -2,40 +2,23 @@
 
 import { Clock3, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { catStudyIdeas, shuffleCatJokes } from "../lib/cat-dialogue";
+import { curriculumSubjects, type CurriculumCard } from "../lib/curriculum-card";
+import { shuffledCardIndices, studyCards } from "../lib/curriculum-deck";
 import PlatformCat from "./platform-cat";
 
-const baghdadExamTime = new Intl.DateTimeFormat("ar-IQ", {
-  timeZone: "Asia/Baghdad",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "numeric",
-  minute: "2-digit",
-});
-
-export default function CatHero({ children, role, exam, examState }: {
-  children: ReactNode;
-  role: "student" | "guardian" | "admin";
-  exam?: { title: string; scheduled_at: string };
-  examState: "loading" | "ready" | "unavailable";
-}) {
-  const bag = useRef<string[]>([]);
-  const last = useRef<string | undefined>(undefined);
+export default function CatHero({ children }: { children: ReactNode }) {
+  const bag = useRef<number[]>([]);
+  const last = useRef<number | undefined>(undefined);
   const button = useRef<HTMLButtonElement>(null);
   const sequence = useRef(0);
-  const [message, setMessage] = useState<{ id: number; joke: string; idea: string } | null>(null);
+  const [message, setMessage] = useState<{ id: number; card: CurriculumCard } | null>(null);
 
   function talk() {
-    if (!bag.current.length) bag.current = shuffleCatJokes(role, last.current);
-    const joke = bag.current.pop();
-    if (!joke) return;
-    last.current = joke;
-    setMessage({
-      id: ++sequence.current,
-      joke,
-      idea: catStudyIdeas[Math.floor(Math.random() * catStudyIdeas.length)],
-    });
+    if (!bag.current.length) bag.current = shuffledCardIndices(last.current);
+    const index = bag.current.pop();
+    if (index === undefined) return;
+    last.current = index;
+    setMessage({ id: ++sequence.current, card: studyCards[index] });
   }
 
   function close() {
@@ -55,25 +38,17 @@ export default function CatHero({ children, role, exam, examState }: {
           <span className="hero-clock" aria-hidden="true"><Clock3 /></span>
           <button ref={button} className="hero-cat-trigger" type="button" onClick={talk} aria-expanded={!!message} aria-controls="cat-speech">
             <PlatformCat pose="reclined" className="hero-cat" />
-            <span className="hero-cat-cue">اسأل القط</span>
+            <span className="hero-cat-cue">معلومة عشوائية</span>
           </button>
         </div>
       </section>
       <div id="cat-speech" className="cat-speech-region" aria-live="polite" aria-atomic="true">
         {message && (
           <div className="cat-speech" key={message.id}>
-            <button type="button" className="cat-speech-close" onClick={close} aria-label="إغلاق كلام القط"><X size={17} /></button>
-            {examState === "loading" ? <strong>جارٍ التحقق من موعد الاختبار…</strong>
-              : examState === "unavailable" ? <strong>موعد الاختبار غير متاح الآن</strong>
-              : exam ? (
-                <div className="cat-exam-date">
-                  <strong>الاختبار القادم · {exam.title}</strong>
-                  <time dateTime={exam.scheduled_at}>{baghdadExamTime.format(new Date(exam.scheduled_at))} بتوقيت بغداد</time>
-                </div>
-              ) : (
-                <div><strong>ماكو اختبار قادم حاليًا</strong><p>{message.idea}</p></div>
-              )}
-            <p className="cat-punchline">{message.joke}</p>
+            <button type="button" className="cat-speech-close" onClick={close} aria-label="إغلاق بطاقة المراجعة"><X size={17} /></button>
+            <strong>{curriculumSubjects[message.card.subject]} · {message.card.topic}</strong>
+            <p>{message.card.text}</p>
+            {message.card.example && <p className="cat-speech-example" dir="auto">{message.card.example}</p>}
           </div>
         )}
       </div>

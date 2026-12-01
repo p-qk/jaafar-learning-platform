@@ -1,5 +1,5 @@
 import { curtainHem, type CurtainDirection, type CurtainFrame } from "./curtain-motion";
-import { paintShadowCat } from "./shadow-cat";
+import { walkingCatHead } from "./walking-cat";
 
 type Palette = { shade: string; fabric: string; seam: string };
 
@@ -10,6 +10,7 @@ export function paintCurtain(
   direction: CurtainDirection,
   frame: CurtainFrame,
   palette: Palette,
+  cat: HTMLImageElement,
 ) {
   context.clearRect(0, 0, width, height);
   const vertical = direction === "down";
@@ -100,22 +101,51 @@ export function paintCurtain(
   const actor = frame.actor;
   if (actor.opacity < .01) return;
   context.save();
-  context.translate(actor.x, actor.y);
+  context.translate(0, actor.y);
   context.scale(actor.scale, actor.scale);
   context.globalAlpha = actor.opacity;
-  const glow = context.createRadialGradient(32, 102, 0, 32, 102, 115);
+  const glow = context.createRadialGradient(24, 64, 0, 24, 64, 95);
   glow.addColorStop(0, "#f6dca38c");
   glow.addColorStop(1, "#f6dca300");
   context.fillStyle = glow;
-  context.fillRect(0, -13, 148, 230);
-  const border = context.createLinearGradient(0, 47, 0, 169);
-  border.addColorStop(0, "#151a1800");
-  border.addColorStop(.22, "#151a1880");
-  border.addColorStop(.86, "#151a1880");
-  border.addColorStop(1, "#151a1800");
-  context.fillStyle = border;
-  context.fillRect(0, 47, 2.5, 122);
-  paintShadowCat(context, actor.pose, "#0c1717");
+  context.fillRect(0, -31, 123, 190);
+  if (cat.complete && cat.naturalWidth) {
+    context.save();
+    context.translate(6, 32);
+    context.rotate(actor.headTilt);
+    const { x, y, width: cropWidth, height: cropHeight } = walkingCatHead;
+    context.drawImage(cat, x, y, cropWidth, cropHeight, -12, -38, 71, 75.7);
+    context.restore();
+  }
+
+  // The shoulder stays beyond the screen. One paw rests against the edge while the other takes each pull.
+  context.fillStyle = "#554a46";
+  context.strokeStyle = "#362c2a";
+  context.lineWidth = 1.3;
+  context.beginPath();
+  context.ellipse(3, 67, 10, 5.5, -.21, 0, Math.PI * 2);
+  context.fill();
+  context.stroke();
+  context.strokeStyle = "#362c2a";
+  context.lineWidth = 11;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(-5, 80);
+  context.quadraticCurveTo(actor.elbow.x, actor.elbow.y, actor.hand.x, actor.hand.y);
+  context.stroke();
+  context.strokeStyle = "#625851";
+  context.lineWidth = 8.5;
+  context.stroke();
+  context.beginPath();
+  context.ellipse(actor.hand.x + 1, actor.hand.y, 7, 5, -.2, 0, Math.PI * 2);
+  context.fillStyle = "#625851";
+  context.fill();
+  context.beginPath();
+  context.moveTo(actor.hand.x + 3.5, actor.hand.y - 2.5);
+  context.quadraticCurveTo(actor.hand.x + 5.5, actor.hand.y, actor.hand.x + 3, actor.hand.y + 2.5);
+  context.strokeStyle = "#3c332e";
+  context.lineWidth = 1;
+  context.stroke();
   context.restore();
 }
 
