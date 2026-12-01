@@ -4,14 +4,11 @@ import { chemistryCards } from "./curriculum/chemistry";
 import { englishCards } from "./curriculum/english";
 import { islamicCards } from "./curriculum/islamic";
 import { mathematicsCards } from "./curriculum/mathematics";
-import { mathPractice } from "./curriculum/math-practice";
 import { physicsCards } from "./curriculum/physics";
-import { chemistryPractice, physicsPractice } from "./curriculum/science-practice";
 
 export const studyCards = [
   ...islamicCards, ...arabicCards, ...englishCards, ...mathematicsCards,
   ...physicsCards, ...chemistryCards, ...biologyCards,
-  ...mathPractice, ...physicsPractice, ...chemistryPractice,
 ];
 
 export function shuffledCardIndices(previous?: number): number[] {

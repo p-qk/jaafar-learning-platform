@@ -38,7 +38,7 @@ export default function CatHero({ children }: { children: ReactNode }) {
           <span className="hero-clock" aria-hidden="true"><Clock3 /></span>
           <button ref={button} className="hero-cat-trigger" type="button" onClick={talk} aria-expanded={!!message} aria-controls="cat-speech">
             <PlatformCat pose="reclined" className="hero-cat" />
-            <span className="hero-cat-cue">معلومة عشوائية</span>
+            <span className="hero-cat-cue">اعطيك معلومة ؟</span>
           </button>
         </div>
       </section>

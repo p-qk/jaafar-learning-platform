@@ -15,12 +15,11 @@ export type CurriculumCard = {
   topic: string;
   text: string;
   example?: string;
-  kind: "review" | "exercise";
 };
 
 export function reviewCards(subject: Subject, topic: string, entries: string): CurriculumCard[] {
   return entries.trim().split("\n").map((entry) => {
     const [text, example] = entry.trim().split(" | ");
-    return { subject, topic, text, example, kind: "review" };
+    return { subject, topic, text, example };
   });
 }
