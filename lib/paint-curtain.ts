@@ -1,4 +1,5 @@
 import { curtainHem, type CurtainDirection, type CurtainFrame } from "./curtain-motion";
+import { catWidth, paintShadowCat } from "./shadow-cat";
 
 type Palette = { shade: string; fabric: string; seam: string };
 
@@ -94,7 +95,24 @@ export function paintCurtain(
     context.restore();
   }
 
-  if (frame.ropeOpacity < .01 || frame.rope.length < 2) return;
+  if (frame.ropeOpacity >= .01 && frame.rope.length > 1) paintRope(context, frame, palette.seam);
+
+  const actor = frame.actor;
+  if (actor.opacity < .01) return;
+  context.save();
+  context.translate(actor.x, actor.y);
+  context.scale(actor.scale, actor.scale);
+  context.globalAlpha = actor.opacity;
+  const glow = context.createRadialGradient(83, 49, 0, 83, 49, catWidth * .65);
+  glow.addColorStop(0, "#f6dca38c");
+  glow.addColorStop(1, "#f6dca300");
+  context.fillStyle = glow;
+  context.fillRect(-20, -55, 209, 210);
+  paintShadowCat(context, actor.pose, "#0c1717");
+  context.restore();
+}
+
+function paintRope(context: CanvasRenderingContext2D, frame: CurtainFrame, seam: string) {
   context.save();
   context.globalAlpha = frame.ropeOpacity;
   context.lineCap = "round";
@@ -111,7 +129,7 @@ export function paintCurtain(
   context.strokeStyle = "#463423";
   context.lineWidth = 4.1;
   context.stroke();
-  context.strokeStyle = palette.seam;
+  context.strokeStyle = seam;
   context.lineWidth = 2.6;
   context.stroke();
   context.strokeStyle = "#fff6dc99";

@@ -6,6 +6,7 @@ import { ArrowRight, Check, LockKeyhole, Palette, UserRound } from "lucide-react
 import { supabase } from "../../lib/supabase";
 import { applyTheme, isTheme, ThemeId, themes } from "../../lib/theme";
 import PhoneNotifications, { removePhoneSubscription } from "../phone-notifications";
+import CatWait from "../cat-wait";
 import SectionMenu from "../section-menu";
 import styles from "./settings.module.css";
 
@@ -125,7 +126,7 @@ export default function SettingsPage() {
     } finally { setSaving(false); }
   }
 
-  if (loading || !profile) return <main className={styles.loading}>جارٍ تحميل الإعدادات...</main>;
+  if (loading || !profile) return <main className={styles.loading} role="status"><div><CatWait /><p>جارٍ تحميل الإعدادات...</p></div></main>;
 
   return <main className={styles.page} dir="rtl" data-study-page="settings">
     <header className={styles.header}>

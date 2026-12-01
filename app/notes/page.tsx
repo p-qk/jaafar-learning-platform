@@ -8,12 +8,12 @@ import {
   LockKeyhole,
   MessageSquarePlus,
   Pencil,
-  RefreshCw,
   Trash2,
   Users,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
+import CatWait from "../cat-wait";
 import SectionMenu from "../section-menu";
 import styles from "./notes.module.css";
 
@@ -326,8 +326,8 @@ export default function NotesPage() {
 
   if (loading) {
     return (
-      <main className={styles.loading}>
-        <RefreshCw className={styles.spin} />
+      <main className={styles.loading} role="status">
+        <CatWait />
         <p>جارٍ تحميل الملاحظات...</p>
       </main>
     );

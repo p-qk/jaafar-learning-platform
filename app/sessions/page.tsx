@@ -9,13 +9,13 @@ import {
   Clock3,
   Pause,
   Play,
-  RefreshCw,
   Square,
   Trash2,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
 import { studyDateKey, studyWeekday } from "../../lib/study-date";
+import CatWait from "../cat-wait";
 import SectionMenu from "../section-menu";
 import styles from "./sessions.module.css";
 
@@ -351,8 +351,8 @@ export default function SessionsPage() {
 
   if (loading) {
     return (
-      <main className={styles.loading}>
-        <RefreshCw className={styles.spin} />
+      <main className={styles.loading} role="status">
+        <CatWait />
         <p>جارٍ تحميل جلسات الدراسة...</p>
       </main>
     );

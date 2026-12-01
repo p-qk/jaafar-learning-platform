@@ -187,15 +187,96 @@
   contain: strict;
 }
 .curtain-fabric { width: 100%; height: 100%; display: block; }
-.curtain-pull {
+.cat-wait { display: inline-block; width: 142px; height: 58px; color: var(--forest-dark); }
+.cat-wait-compact { width: 49px; height: 24px; }
+.primary-button .cat-wait { color: #f7e6bc; }
+.boot-cat { display: grid; justify-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+
+.cat-hero { grid-column: 1 / -1; min-width: 0; }
+.hero-card .hero-cat-trigger {
   position: absolute;
-  left: 0;
-  top: 0;
-  opacity: 0;
-  transform-origin: 0 100%;
-  filter: drop-shadow(3px 8px 7px #16120fa6);
+  left: 11%;
+  bottom: 18%;
+  z-index: 3;
+  display: block;
+  width: 74%;
+  height: auto;
+  padding: 0 0 19px;
+  border-radius: 16px;
+  background: transparent;
+  pointer-events: auto;
+  transform-origin: center bottom;
+  transition: transform .42s var(--ease-settle);
 }
-.curtain-pull .platform-cat { width: 100%; height: auto; }
+.hero-card .hero-cat-trigger:focus-visible { outline-color: #f6dca3; }
+.hero-card .hero-cat-trigger .hero-cat { position: static; width: 100%; }
+.hero-cat-cue {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  padding: 4px 9px;
+  border: 1px solid #f8e5b788;
+  border-radius: 999px;
+  background: #193d33;
+  color: #fff2cf;
+  font-size: 11px;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .hero-card .hero-cat-trigger:hover { transform: translateY(-3px); }
+}
+.cat-speech-region {
+  width: min(100%, 475px);
+  margin-inline-start: auto;
+}
+.cat-speech {
+  position: relative;
+  margin-block-start: 16px;
+  padding: 16px 18px 17px 52px;
+  border: 1px solid var(--line);
+  border-radius: 27px 22px 28px 19px;
+  background: radial-gradient(ellipse at 12% 10%, var(--accent-subtle), transparent 64%), var(--paper);
+  box-shadow: 0 9px 24px #132c2620;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+  transform-origin: 27% top;
+  animation: cat-cloud-rise .5s var(--ease-settle) backwards;
+}
+.cat-speech::before, .cat-speech::after {
+  position: absolute;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  pointer-events: none;
+  content: "";
+}
+.cat-speech::before { width: 12px; height: 12px; top: -10px; left: min(23%, 115px); }
+.cat-speech::after { width: 7px; height: 7px; top: -18px; left: min(20%, 102px); }
+.cat-speech-close {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--forest-dark);
+  background: var(--app-panel);
+}
+.cat-speech p { margin: 4px 0 0; }
+.cat-speech strong { display: block; color: var(--forest-dark); }
+.cat-exam-date time { display: block; color: var(--ink); font-weight: 700; }
+.cat-speech .cat-punchline { margin-block-start: 9px; padding-block-start: 9px; border-top: 1px solid var(--line); }
+@keyframes cat-cloud-rise {
+  0% { opacity: .15; transform: translateY(-7px) scale(.96); }
+  70% { opacity: 1; transform: translateY(1px); }
+  100% { transform: none; }
+}
 
 @keyframes study-light {
   from { transform: translate3d(-3%, -1%, 0) rotate(-3deg); }
@@ -238,6 +319,7 @@
   .hero-visual .book { display: block; }
   .hero-visual .hero-clock { width: 49px; top: 17px; left: 8px; border-radius: 15px; }
   .hero-cat { width: 121px; left: 27px; bottom: 23px; }
+  .hero-card .hero-cat-trigger { width: 121px; left: 27px; bottom: 12px; }
 }
 @media (max-width: 375px) {
   .login-page .login-card { padding-inline: 17px; }
@@ -247,7 +329,8 @@
 @media (prefers-reduced-motion: reduce) {
   .platform-curtain { display: none; }
   .login-atmosphere::before, .login-page .login-card, .login-cat .cat-alert,
-  .hero-card::before, .hero-visual .hero-clock, .hero-cat { animation: none; }
+  .hero-card::before, .hero-visual .hero-clock, .hero-cat, .cat-speech { animation: none; }
+  .hero-card .hero-cat-trigger:hover { transform: none; }
   .login-card:has(#login-id:focus) .login-cat, .login-card:has(#pin:focus) .login-cat,
   .login-card[aria-busy="true"] .login-cat { transform: none; }
 }

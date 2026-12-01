@@ -11,11 +11,11 @@ import {
   EyeOff,
   Pencil,
   Plus,
-  RefreshCw,
   RotateCcw,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
+import CatWait from "../cat-wait";
 import SectionMenu from "../section-menu";
 import styles from "./subjects.module.css";
 
@@ -397,8 +397,8 @@ export default function SubjectsPage() {
 
   if (loading) {
     return (
-      <main className={styles.loading}>
-        <RefreshCw className={styles.spin} />
+      <main className={styles.loading} role="status">
+        <CatWait />
         <p>جارٍ تحميل المواد والفصول...</p>
       </main>
     );

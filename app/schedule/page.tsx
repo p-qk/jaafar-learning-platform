@@ -9,12 +9,12 @@ import {
   Clock3,
   History,
   Pencil,
-  RefreshCw,
   X,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
 import { studyDateKey, studyWeekday } from "../../lib/study-date";
+import CatWait from "../cat-wait";
 import SectionMenu from "../section-menu";
 import styles from "./schedule.module.css";
 
@@ -238,8 +238,8 @@ export default function SchedulePage() {
 
   if (loading) {
     return (
-      <main className={styles.loading}>
-        <RefreshCw className={styles.spin} />
+      <main className={styles.loading} role="status">
+        <CatWait />
         <p>جارٍ تحميل الجدول الدراسي...</p>
       </main>
     );

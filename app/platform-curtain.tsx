@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createCurtainMotion, curtainSeconds, type CurtainDirection } from "../lib/curtain-motion";
 import { paintCurtain } from "../lib/paint-curtain";
-import PlatformCat, { pullCatSource } from "./platform-cat";
 
 export const loginCurtainEvent = "platform:login";
 const sections = new Set(["/", "/subjects", "/sessions", "/schedule", "/exams", "/notes", "/settings", "/accounts"]);
@@ -13,14 +12,12 @@ type Scene = { id: number; direction: CurtainDirection };
 
 function CurtainScene({ scene, onFinish }: { scene: Scene; onFinish: (id: number) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const cat = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const screen = canvas.current;
-    const actor = cat.current;
     const context = screen?.getContext("2d");
     const preference = window.matchMedia(reducedMotion);
-    if (!screen || !actor || !context || preference.matches || typeof Path2D === "undefined") {
+    if (!screen || !context || preference.matches || typeof Path2D === "undefined") {
       onFinish(scene.id);
       return;
     }
@@ -55,9 +52,6 @@ function CurtainScene({ scene, onFinish }: { scene: Scene; onFinish: (id: number
       }
       const frame = advance(elapsed);
       paintCurtain(context, width, height, scene.direction, frame, palette);
-      actor.style.width = `${frame.actor.width}px`;
-      actor.style.opacity = String(frame.actor.opacity);
-      actor.style.transform = `translate3d(${frame.actor.x}px, ${frame.actor.y}px, 0) rotate(${frame.actor.angle}deg)`;
       animation = window.requestAnimationFrame(draw);
     };
 
@@ -80,7 +74,6 @@ function CurtainScene({ scene, onFinish }: { scene: Scene; onFinish: (id: number
   return (
     <div className="platform-curtain" aria-hidden="true">
       <canvas ref={canvas} className="curtain-fabric" />
-      <div className="curtain-pull" ref={cat}><PlatformCat pose="pulling" /></div>
     </div>
   );
 }
@@ -102,10 +95,6 @@ export default function PlatformCurtain() {
   useEffect(() => {
     function celebrateLogin() {
       startScene("down");
-    }
-    if (!window.matchMedia(reducedMotion).matches) {
-      const image = new Image();
-      image.src = pullCatSource;
     }
     window.addEventListener(loginCurtainEvent, celebrateLogin);
     return () => window.removeEventListener(loginCurtainEvent, celebrateLogin);

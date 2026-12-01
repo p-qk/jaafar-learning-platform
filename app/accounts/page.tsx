@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, Clock3, MessageSquareText, Pencil, Plus, RefreshCw, ShieldCheck, UserCheck, UserX, Users } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import CatWait from "../cat-wait";
 import SectionMenu from "../section-menu";
 import styles from "./accounts.module.css";
 
@@ -180,7 +181,7 @@ export default function AccountsPage() {
     }
   }
 
-  if (loading) return <main className={styles.loading}><RefreshCw className={styles.spin} /><p>جارٍ تحميل الحسابات...</p></main>;
+  if (loading) return <main className={styles.loading} role="status"><CatWait /><p>جارٍ تحميل الحسابات...</p></main>;
 
   return <main className={styles.page} dir="rtl" data-study-page="accounts">
     <header className={styles.header}>

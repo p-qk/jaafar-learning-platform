@@ -9,13 +9,13 @@ import {
   ClipboardCheck,
   Clock3,
   Plus,
-  RefreshCw,
   Trash2,
   Trophy,
   XCircle,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getStudentContext } from "../../lib/student-context";
+import CatWait from "../cat-wait";
 import SectionMenu from "../section-menu";
 import styles from "./exams.module.css";
 
@@ -418,8 +418,8 @@ export default function ExamsPage() {
 
   if (loading) {
     return (
-      <main className={styles.loading}>
-        <RefreshCw className={styles.spin} />
+      <main className={styles.loading} role="status">
+        <CatWait />
         <p>جارٍ تحميل الاختبارات...</p>
       </main>
     );

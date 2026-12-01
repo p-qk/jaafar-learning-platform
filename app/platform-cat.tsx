@@ -1,15 +1,11 @@
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-export const pullCatSource = `${basePath}/cat-tabby-pulling.webp`;
 
 export default function PlatformCat({ pose, className = "" }: {
-  pose: "perched" | "reclined" | "pulling";
+  pose: "perched" | "reclined";
   className?: string;
 }) {
   const style = `platform-cat ${className}`;
 
-  if (pose === "pulling") {
-    return <img className={style} src={pullCatSource} alt="" width={580} height={348} draggable={false} />;
-  }
   if (pose === "reclined") {
     return <img className={style} src={`${basePath}/cat-tabby-reclined.webp`} alt="" width={540} height={373} draggable={false} />;
   }
